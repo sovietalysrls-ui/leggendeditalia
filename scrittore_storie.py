@@ -1,0 +1,446 @@
+# -*- coding: utf-8 -*-
+"""scrittore_storie.py — Scrive AUTOMATICamente la sceneggiatura completa
+(12 tavole + caption) di una storia partendo da una fonte Wikipedia,
+usando l'LLM locale (ollama, sola CPU per non contendere la GPU).
+
+Uso:
+  python3 scrittore_storie.py --citta bergamo --titolo "Sante Pollastri" [--pid 123456]
+  -> stampa lo JSON della sceneggiatura
+
+Da studio:  POST /api/storia_scrivi {slug}
+"""
+import json, os, re, sys, time, urllib.request, urllib.parse
+
+OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+MODEL = os.environ.get("SCRITTORE_MODEL", "gemma4:26b")
+API = "https://it.wikipedia.org/w/api.php"
+N_TAVOLE = 12
+RUOLI = ["hook", "setup"] + ["sviluppo"] * 8 + ["payoff", "CTA"]
+
+EPOCHE = [
+    "ancient period, classical antiquity",
+    "late antique / early medieval period",
+    "medieval period, middle ages",
+    "thirteenth century AD, medieval high middle ages",
+    "fourteenth century AD, late medieval period",
+    "fifteenth century AD, early renaissance",
+    "sixteenth century AD, renaissance period",
+    "seventeenth century AD, baroque period",
+    "eighteenth century AD, 1700s",
+    "nineteenth century AD, 1800s",
+    "twentieth century AD, modern era",
+]
+
+SYSTEM = (
+    "Sei uno sceneggiatore italiano specializzato in reel di Instagram su storie, "
+    "racconti e leggende di una citta'. Tono: dark, cinematico, misterioso, ma "
+    "sempre vero e basato sui fatti. Rispondi SOLO con JSON valido, senza testo "
+    "extra, senza markdown, senza backtick."
+)
+
+# Nota: quando la fonte Wikipedia e' presente, il prompt dice esplicitamente
+# che la sceneggiatura DEVE essere vincolata ai fatti della fonte (niente
+# invenzioni). Quando la fonte e' assente, il prompt deve dire che si sta
+# scrivendo dalla conoscenza del modello e che vanno evitati dettagli inventati.
+# Questo e' gia' gestito dal codice: see scrivi() in scrittore_storie.py.
+
+
+PROMPT_TMPL = """Citta': {citta}
+Storia: {titolo}
+Keywords: {keywords}
+
+{blocco_fonte}
+
+Scrivi la sceneggiatura di un reel di Instagram di {n} tavole su questa storia.
+
+Regole ferree:
+1. {{"titolo": "...", "caption": "...", "tavole": [ ... ]}} — SOLO questo JSON.
+2. Le tavole sono {n}, in ordine, con i ruoli esatti: """ + ", ".join(RUOLI) + """.
+3. "overlay": testo su schermo in italiano, breve e d'impatto, max 3 righe corte
+   separate da \n. Niente emoji. La prima e' un hook che aggancia.
+3bis. VOCE NARRATIVA (fondamentale): racconta come un narratore che espone
+   FATTI, non come un poeta. Ogni tavola deve contenere ALMENO UN fatto
+   concreto e NUOVO preso dalla fonte (nome, data, luogo, cifra, azione); le
+   tavole non devono ripetersi. VIETATE le frasi vuote che non comunicano
+   nulla: niente "due destini", "il fato chiama", "un patto antico", "la citta'
+   sussurra", "il tempo non perdona". L'hook (tavola 1): il fatto piu'
+   STRANO e SPECIFICO della storia, mai una tesi astratta. Penultima tavola di
+   sviluppo: la svolta o il dettaglio inatteso.
+4. "voce": opzionale, solo se la pronuncia del testo visibile e' difficile da
+   leggere (nome esotici, arcaici): scrivi qui la forma pronunciata CORRETTA.
+   Se non serve, ometti il campo.
+5. "prompt": descrizione della SCENA per un generatore di immagini, in INGLESE,
+   max 35 parole. Solo soggetto+ambiente+azione+inquadratura. NON includere
+   stili, NON includere secolo/anno (vanno nel campo epoca).
+5bis. "soggetto": la cosa LETTERALE che DEVE comparire nell'immagine, in
+   INGLESE, max 20 parole: traduzione letterale di cio' che l'overlay dice.
+   Se il testo dice "fioraio", l'immagine DEVE mostrare il fioraio al suo
+   banco, non dei fiori vicino a una finestra. La scena deve raffigurare
+   letteralmente tutto cio' di cui il testo parla. Le persone si possono
+   mostrare: tieni volti e mani a campo medio, mai primissimo piano.
+5ter. REGOLA SULLE PERSONE (fondamentale): ogni persona raffigurata va sempre
+   identificata per SESSO ed ETA' in modo esplicito ("a man"/"a woman", con
+   eta' approssimativa), mai "a person" o "a figure" ambigui. Nei nomi
+   italiani maschili ricorre spesso la desinenza -o o nomi brevi storici
+   (Sante, Francesco, Gino: UOMINI); "Santa" e i nomi in -a sono in genere
+   donne. Se la fonte dice che il protagonista e' un uomo, la parola "man"
+   va nel soggetto E nel prompt di ogni tavola che lo mostra. Se hai un
+   dubbio su un nome, NON inventare: cerca nel testo della fonte.
+6. "epoca": DEVE essere una di queste stringhe esatte (mai mescolarle):
+""" + "\n".join("   - " + e for e in EPOCHE) + """
+   Scegli quella giusta per ogni tavola: niente luminarie elettriche nel 1400,
+   niente smartphone nel 1200. La storia si svolga nel periodo reale.
+7. "umore": una parola (mistero, epico, cupo, horror, suspense, caos, rivelazione,
+   sospeso, maestoso, finale).
+8. "caption": testo del post Instagram in italiano con 2-3 emoji, che racconti la
+   storia in breve e finisca con una call to action ("Seguimi per la prossima
+   leggenda di {citta}").
+9. Resta FEDELE alla fonte: se l'articolo dice X, non inventare Y. Se un dettaglio
+   non c'e', non citarlo.
+10. Niente errori grossolani: l'ERGASTOLO e' l'ergastolo a vita — non scrivere mai
+    "X anni di ergastolo". Se la fonte indica gli anni di detenzione, scrivi per
+    esempio "ergastolo, liberato dopo X anni di detenzione" oppure
+    semplicemente "X anni di detenzione".
+11. Coerenza dell'epoca: se la storia si svolge in un solo periodo, la "epoca"
+    deve essere la STESSA per tutte le 12 tavole. L'ultima tavola (CTA) non cambia
+    mai epoca: se cita una canzone o un ricordo moderno, resta pur sempre nel
+    periodo in cui si e' svolta la storia. Mai "medioevo" per fatti del 900.
+"""
+
+
+def _get(url, params, timeout=25):
+    q = urllib.parse.urlencode(params)
+    req = urllib.request.Request(f"{url}?{q}", headers={"User-Agent": "MilanoIG/1.7"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def cerca_pid(titolo):
+    """trova il pageid Wikipedia del titolo (o None)."""
+    try:
+        r = _get(API, {"action": "query", "list": "search", "srsearch": titolo,
+                       "srlimit": 3, "format": "json"})
+        for x in r.get("query", {}).get("search", []):
+            t = x["title"]
+            if not re.search(r"\(disambigua\w*\)", t, re.I):
+                return x["pageid"], t
+    except Exception:
+        pass
+    return None, None
+
+
+def articolo(pid, maxc=6500):
+    """testoplain dell'articolo (tutto, non solo introduzione)."""
+    try:
+        r = _get(API, {"action": "query", "prop": "extracts", "explaintext": 1,
+                       "exsectionformat": "plain", "pageids": pid, "format": "json"})
+        pages = r.get("query", {}).get("pages", {})
+        for p in pages.values():
+            txt = p.get("extract", "")
+            txt = re.sub(r"\n\{\{[^}]*\}\}\n", "\n", txt)  # toglie note/template
+            txt = re.sub(r"\n{3,}", "\n\n", txt).strip()
+            return txt[:maxc]
+    except Exception:
+        pass
+    return ""
+
+
+def _ollama(prompt, maxtok=3200, ctx=14336, temp=0.7):
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "system", "content": SYSTEM},
+                     {"role": "user", "content": prompt}],
+        "stream": False, "think": False,
+        "options": {"num_gpu": 0, "num_ctx": ctx, "num_predict": maxtok,
+                    "temperature": temp, "repeat_penalty": 1.1},
+    }
+    req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=1800) as r:
+        return json.load(r)["message"]["content"]
+
+
+def _estrai_json(testo):
+    """il modello a volte incolla prosa attorno: prendi il primo blocco {...} bilanciato."""
+    s = testo.find("{")
+    if s < 0:
+        raise ValueError("nessun JSON nella risposta")
+    depth, in_str, esc = 0, False, False
+    for i in range(s, len(testo)):
+        ch = testo[i]
+        if in_str:
+            if esc: esc = False
+            elif ch == "\\": esc = True
+            elif ch == '"': in_str = False
+            continue
+        if ch == '"': in_str = True
+        elif ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return json.loads(testo[s:i + 1])
+    raise ValueError("JSON troncato")
+
+
+def valida(d, citta, titolo):
+    """completa/corregge la sceneggiatura; solleva ValueError se irrecuperabile."""
+    tav = d.get("tavole")
+    if not isinstance(tav, list) or len(tav) < 8:
+        raise ValueError(f"tavole insufficienti: {len(tav) if isinstance(tav, list) else 0}")
+    out = []
+    for i, t in enumerate(tav[:N_TAVOLE]):
+        ov = (t.get("overlay") or "").strip()
+        pr = (t.get("prompt") or "").strip()
+        if not ov:
+            ov = f"{titolo} — tavola {i + 1}"
+        if not pr:
+            pr = "dark street scene, silhouette figure from behind, " + citta
+        ep = (t.get("epoca") or "").strip()
+        if ep not in EPOCHE:
+            # prova a matching parziale; se non c'e' sara' risolta dopo col fallback
+            ep = next((e for e in EPOCHE if e.lower() == ep.lower()), None) or ""
+        out.append({
+            "n": i + 1,
+            "ruolo": t.get("ruolo") or RUOLI[i],
+            "overlay": ov,
+            **({"voce": t["voce"].strip()} if (t.get("voce") or "").strip() else {}),
+            "prompt": pr,
+            **({"soggetto": t["soggetto"].strip()} if (t.get("soggetto") or "").strip() else {}),
+            "umore": (t.get("umore") or "mistero").strip().lower(),
+            "epoca": ep,
+        })
+    # epoca mancante/non valida: usa la piu' frequente tra le tavole valide,
+    # altrimenti la moderna (mai "medioevo" di default per una storia qualunque)
+    valide = [t["epoca"] for t in out if t["epoca"]]
+    fallback = None
+    if valide:
+        fallback = max(set(valide), key=valide.count)
+    else:
+        fallback = EPOCHE[-1]
+    for t in out:
+        if not t["epoca"]:
+            t["epoca"] = fallback
+        # autocorrezione: "32 anni di ergastolo" e' un ossimoro (ergastolo = a vita)
+        for campo in ("overlay", "voce"):
+            if campo in t:
+                t[campo] = re.sub(r"(\d+)\s*anni di\s+ergastolo", r"\1 anni di detenzione",
+                                  t[campo], flags=re.I)
+    d["tavole"] = out
+    d.setdefault("titolo", titolo)
+    if not (d.get("caption") or "").strip():
+        d["caption"] = f"{titolo}. Seguimi per la prossima leggenda di {citta}."
+    return d
+
+
+EDITOR_SYSTEM = (
+    "Sei un editor italiano che riscrive testi per reel di Instagram: frasi "
+    "COMPLETE, concrete, facili da leggere, mai indovinelli. Rispondi SOLO con "
+    "JSON valido, senza testo extra, senza markdown."
+)
+
+EDITOR_TMPL = """Queste sono le {n} frasi in sequenza di un reel su "{titolo}" ({citta}):
+
+{frasi}
+
+Riscrivile come UN Racconto unico e filato: ogni frase deve essere autonoma e
+concrete (sostantivi concreti, niente enigme), la sequenza deve avere senso
+leggendola di fila, tono dark ma chiaro. Mantieni I FATTI, cambia solo le
+parole. Max 3 righe corte per frase (separate da \n). Niente emoji.
+
+Rispondi SOLO con: {{"overlay": ["frase1", "frase2", ... {n} frasi in ordine]}}"""
+
+
+def editor_overlay(d, citta, titolo, log=print):
+    """Passaggio C: riscrive tutte le overlay insieme perche' il racconto fileti
+    (prima venivano scritte una per una: ogni tavola 'nuotava')."""
+    tav = d["tavole"]
+    frasi = "\n".join(f"{i + 1}. " + t["overlay"].replace("\n", " / ")
+                      for i, t in enumerate(tav))
+    log("  editor: riscrivo le frasi come racconto unico…")
+    raw = _ollama(EDITOR_TMPL.format(n=len(tav), titolo=titolo,
+                                     citta=citta.capitalize(), frasi=frasi),
+                  maxtok=2200, ctx=8192, temp=0.45)
+    out = _estrai_json(raw).get("overlay")
+    if not isinstance(out, list) or len(out) != len(tav):
+        raise ValueError(f"editor: attese {len(tav)} frasi, ricevute "
+                         f"{len(out) if isinstance(out, list) else '?' }")
+    n_mod = 0
+    for t, nuova in zip(tav, out):
+        nuova = str(nuova).strip()
+        if nuova and nuova.replace("\n", " / ") != t["overlay"].replace("\n", " / "):
+            t["overlay"] = nuova
+            n_mod += 1
+    log(f"  editor: ✓ {n_mod}/{len(tav)} frasi riscritte")
+    return d
+
+
+CHECK_SYSTEM = (
+    "Sei un controllore di coerenza testo-immagine. Rispondi SOLO con JSON "
+    "valido, senza testo extra, senza markdown."
+)
+
+CHECK_TMPL = """Per ogni tavola di un reel hai il TESTO (quello che si legge) e
+il PROMPT/SOGGETTO (quello che deve comparire nell'immagine).
+
+{liste}
+
+Verifica che il soggetto/prompt mostri LETTERALMENTE cio' di cui il testo parla:
+se il testo dice 'fioraio', il soggetto DEVE essere un fioraio al banco, non
+fiori generici. Se va bene, non toccarla. Se e' vaga o fuori tema, RISCRIVI
+soggetto (max 20 parole, inglese) e/o prompt (max 35 parole, inglese) per
+mostrare letteralmente il testo. Mantieni il periodo storico coerente: niente
+oggetti modernissimi se il testo e' medievale.
+Verifica ANCHE il SESSO delle persone: se il testo parla di un uomo (es.
+"Sante Pollastri" e' un UOMO) il soggetto/prompt deve dire "man"/"a man";
+mai "woman" per un uomo. Stessa cosa per l'eta'.
+
+Rispondi SOLO con: {{"correzioni": [{{"n": N, "soggetto": "...", "prompt": "..."}}]}}
+con SOLO le tavole che vanno corrette (lista vuota se tutto va bene)."""
+
+
+CRITICA_TMPL = """Sei un critico cinematografico italiano. Hai la sceneggiatura
+({n} frasi) di un reel su "{titolo}" ({citta}) e la FONTE enciclopedica
+associata (articolo di riferimento).
+
+FRASI ATTUALI:
+{frasi}
+
+FONTE:
+{articolo}
+
+Controlla ogni frase e correggi:
+1. FATTI: ogni affermazione fattuale deve essere SOSTENUTA dalla fonte. Se la
+   fonte smentisce o non contiene cio' che la frase dice, correggi usando la
+   fonte.
+2. FRASI VUOTE: elimina le frasi che non comunicano NESSUN fatto concreto
+   (nomi, date, luoghi, cifre, azioni): sostituiscile con fatti della fonte.
+3. RIPETIZIONI: se due tavole dicono la stessa cosa, rendile diverse.
+Non embellire: cambia solo contenuti errati, vuoti o ripetuti.
+Rispondi SOLO con JSON: {{"overlay": ["frase 1", ... esattamente {n} frasi...]}}"""
+
+
+def critica_fatti(d, citta, titolo, art, log=print):
+    """Passo D: rilegge le 12 frasi CONTROLLO ALLA FONTE: corregge affermazioni
+    non supportate, frasi che non comunicano nessun fatto, ripetizioni."""
+    if len(art or "") < 300:
+        log("  critica fatti saltata: nessuna fonte disponibile")
+        return d
+    tav = d["tavole"]
+    frasi = "\n".join(f"{i + 1}. " + t["overlay"].replace("\n", " / ")
+                      for i, t in enumerate(tav))
+    log("  critica fatti: confronto con la fonte…")
+    raw = _ollama(CRITICA_TMPL.format(n=len(tav), titolo=titolo,
+                                     citta=citta.capitalize(), frasi=frasi,
+                                     articolo=art[:7000]),
+                  maxtok=2400, ctx=12288, temp=0.3)
+    out = _estrai_json(raw).get("overlay")
+    if not isinstance(out, list) or len(out) != len(tav):
+        raise ValueError(f"critica: attese {len(tav)} frasi, ricevute "
+                         f"{len(out) if isinstance(out, list) else '?'}")
+    n_mod = 0
+    for t, nuova in zip(tav, out):
+        nuova = str(nuova).strip()
+        if nuova and nuova.replace("\n", " / ") != t["overlay"].replace("\n", " / "):
+            t["overlay"] = nuova
+            n_mod += 1
+    log(f"  critica: {n_mod}/{len(tav)} frasi corrette")
+    return d
+
+
+def verifica_incrociata(d, citta, titolo, log=print):
+    """Passaggio B: QA automatico testo->immagine prima di bruciare la GPU."""
+    tav = d["tavole"]
+    liste = "\n".join(
+        f"{t['n']}. TESTO: {t['overlay'].replace(chr(10), ' / ')}\n"
+        f"   SOGGETTO: {t.get('soggetto') or '(manca)'}\n"
+        f"   PROMPT: {t['prompt']}\n   EPOCA: {t.get('epoca') or '?'}"
+        for t in tav)
+    log("  verifica incrociata: testo vs immagini…")
+    raw = _ollama(CHECK_TMPL.format(liste=liste), maxtok=2400, ctx=12288, temp=0.2)
+    corr = _estrai_json(raw).get("correzioni") or []
+    if not isinstance(corr, list) or not corr:
+        log("  verifica: ✓ nessuna correzione necessaria")
+        return d
+    by_n = {t["n"]: t for t in tav}
+    n_app = 0
+    for c in corr:
+        t = by_n.get(int(c.get("n", 0)))
+        if not t:
+            continue
+        if (c.get("soggetto") or "").strip():
+            t["soggetto"] = c["soggetto"].strip()
+            n_app += 1
+        if (c.get("prompt") or "").strip():
+            t["prompt"] = c["prompt"].strip()
+            n_app += 1
+    log(f"  verifica: ✓ {len(corr)} tavole corrette")
+    return d
+
+
+def scrivi(citta, titolo, keywords="", pid=None, log=print):
+    """scrittura completa: fonte web + LLM locale. Restituisce il dict sceneggiatura."""
+    if not pid:
+        pid, trovato = cerca_pid(titolo)
+    art = ""
+    if pid:
+        log(f"  scarico fonte Wikipedia (pid {pid})…")
+        art = articolo(pid)
+    if len(art) < 300:
+        log("  [warn] fonte Wikipedia troppo corta o assente: scrivo dalla conoscenza del modello")
+    if len(art) >= 300:
+        blocco = ("Estratto da Wikipedia (fonte vera della storia):\n---\n" + art +
+                  "\n---\n\nREGOLA FERREA SULLA FONTE: la sceneggiatura DEVE limitarsi\n"
+                  "ESCLUSIVAMENTE ai fatti presenti nell'articolo. NON aggiungere\n"
+                  "dettagli, date, nomi o eventi che non ci sono. Se un fatto non e'\n"
+                  "nell'articolo, NON inventarlo. Se la fonte non basta per tutte le\n"
+                  "tavole, usa solo cio' che c'e': scrivi di meno, mai di piu'.")
+        fonte = "wikipedia"
+    else:
+        blocco = ("NESSUNA FONTE TROVATA: non c'e' un articolo di riferimento.\n"
+                  "Puoi scrivere dalla conoscenza del modello, ma con onesta': non\n"
+                  "presentare dettagli incerti (date, nomi, cifre) come certezze;\n"
+                  "meglio dire 'secondo la tradizione' o 'si racconta che'.")
+        fonte = "conoscenza"
+    prompt = PROMPT_TMPL.format(citta=citta.capitalize(), titolo=titolo,
+                                keywords=keywords or "—",
+                                blocco_fonte=blocco,
+                                n=N_TAVOLE)
+    log(f"  LLM locale ({MODEL}, CPU) sta scrivendo {N_TAVOLE} tavole… (5-15 minuti)")
+    t0 = time.time()
+    raw = _ollama(prompt)
+    log(f"  risposta ricevuta in {int(time.time() - t0)}s")
+    d = _estrai_json(raw)
+    d["fonte"] = fonte
+    log(f"  fonte sceneggiatura: {'Wikipedia (vincolata)' if fonte == 'wikipedia' else 'conoscenza del modello (senza fonte)'}")
+    d = valida(d, citta, titolo)
+    # passo C: frasi più leggibili (racconto unico) — poi passo B: le immagini
+    # devono corrispondere letteralmente al testo. Entrambi sono opzionali:
+    # se falliscono, la sceneggiatura resta valida com'e'.
+    try:
+        d = editor_overlay(d, citta, titolo, log)
+    except Exception as e:
+        log(f"  [warn] editor overlay saltato: {e}")
+    try:
+        d = critica_fatti(d, citta, titolo, art, log)
+    except Exception as e:
+        log(f"  [warn] critica fatti saltata: {e}")
+    try:
+        d = verifica_incrociata(d, citta, titolo, log)
+    except Exception as e:
+        log(f"  [warn] verifica incrociata saltata: {e}")
+    return d
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--citta", required=True)
+    ap.add_argument("--titolo", required=True)
+    ap.add_argument("--keywords", default="")
+    ap.add_argument("--pid", type=int, default=None)
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    d = scrivi(a.citta, a.titolo, a.keywords, a.pid)
+    out = a.out or f"/tmp/sceneggiatura_{a.titolo[:20].replace(' ', '_')}.json"
+    json.dump(d, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"[ok] {len(d['tavole'])} tavole -> {out}")

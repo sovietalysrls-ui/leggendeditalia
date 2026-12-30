@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milano IG Studio</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#0d1117;color:#e6e2d8;font-family:system-ui,sans-serif}
+#layout{display:flex;min-height:100vh}
+/* --- menu laterale --- */
+#side{width:250px;flex-shrink:0;background:#131a22;border-right:1px solid #2a3542;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow:auto}
+#side h1{font-size:15px;margin:14px 14px 4px;color:#d8c78a;font-family:Georgia,serif;letter-spacing:1px;line-height:1.3}
+#side .sub{font-size:10px;color:#8fa2b5;margin:0 14px 12px;letter-spacing:1px;text-transform:uppercase}
+#side .sec-label{font-size:10px;color:#6b7c8f;text-transform:uppercase;letter-spacing:1px;margin:10px 14px 4px}
+#side select{margin:0 10px 10px}
+.city{margin:2px 10px;border:1px solid #263140;border-radius:8px;overflow:hidden;background:#141b24}
+.city .head{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer;font-size:13px;color:#c9d4df;user-select:none}
+.city .head:hover{background:#1a2430}
+.city .head .arrow{transition:transform .15s;font-size:10px;color:#6b7c8f}
+.city.open .head .arrow{transform:rotate(90deg)}
+.city .head .n{margin-left:auto;font-size:10px;color:#6b7c8f;background:#1c2733;border-radius:8px;padding:1px 7px}
+.city ul{list-style:none;margin:0;padding:0 0 6px;display:none}
+.city.open ul{display:block}
+.city li a{display:block;padding:6px 14px 6px 26px;color:#9fb0c0;text-decoration:none;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.city li a:hover{background:#1a2430;color:#e6e2d8}
+.city li a.on{color:#d8c78a;background:#1f2836;border-left:3px solid #8a6d2f}
+#side .foot{margin-top:auto;padding:12px 14px;border-top:1px solid #2a3542;display:flex;flex-direction:column;gap:8px}
+#sideToggle{display:none;position:fixed;top:8px;left:8px;z-index:30}
+#col{flex:1;min-width:0;display:flex;flex-direction:column}
+header{background:#131a22;border-bottom:1px solid #2a3542;padding:10px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 12px 0 0;color:#d8c78a;font-family:Georgia,serif;letter-spacing:1px}
+#storySel{max-width:380px;margin:0}
+button{background:#8a6d2f;color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+button.sec{background:#2c3a49} button:disabled{opacity:.5;cursor:wait}
+#genBtn{background:#2f6b3a} #genBtn.busy{background:#4a5563}
+.bar-sep{width:1px;background:#2a3542;align-self:stretch;margin:0 2px}
+main{padding:18px;max-width:1280px;margin:0 auto;flex:1;width:100%}
+.card{background:#141b24;border:1px solid #263140;border-radius:10px;padding:12px;margin-bottom:16px;display:grid;grid-template-columns:180px 1fr;gap:14px}
+.card img{width:180px;height:320px;object-fit:cover;border-radius:6px;cursor:pointer}
+label{font-size:11px;color:#8fa2b5;text-transform:uppercase;letter-spacing:1px}
+textarea,input{width:100%;background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6px;padding:8px;font:14px/1.4 system-ui;margin:4px 0 10px}
+textarea{min-height:64px} .voce{border-left:3px solid #8a6d2f}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:11px;color:#8fa2b5}
+#coverCard{grid-template-columns:120px 1fr} #coverCard img{width:120px;height:213px} /* 120x213 = 9:16 esatto: niente piu' tagli laterali */
+#bar{position:sticky;bottom:0;background:#131a22;border-top:1px solid #2a3542;padding:12px 18px;display:flex;gap:14px;align-items:center;z-index:5;flex-wrap:wrap}
+#status{font-size:13px;color:#d8c78a}
+/* --- monitor di sistema (RAM/SWAP/VRAM/disco) --- */
+#mon{width:100%;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  font-size:11px;color:#8fa2b5;font-family:ui-monospace,Consolas,monospace}
+#mon .m{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#mon .m b{color:#c9d6e2;font-weight:600}
+#mon .track{width:84px;height:8px;background:#1d2733;border-radius:4px;overflow:hidden;border:1px solid #2a3542}
+#mon .track i{display:block;height:100%;background:#3a7d44;border-radius:3px;transition:width .6s}
+#mon .m.warn .track i{background:#8a6d2f}
+#mon .m.crit .track i{background:#b04a4a}
+#mon .m.crit b{color:#e08f8f}
+/* --- checklist workflow in stile Salesforce (chevron) --- */
+#wfbar{display:flex;gap:0;margin:2px 0 16px;flex-wrap:wrap;overflow:hidden}
+.wfstep{position:relative;flex:1;min-width:128px;background:#1d2530;color:#6a7a8c;
+  padding:8px 10px 9px 26px;margin-right:8px;
+  clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%,15px 50%);
+  transition:background .3s}
+.wfstep:first-child{clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%);padding-left:14px}
+.wfstep.done{background:#2f6b3a;color:#c9e8c9}
+.wfstep.active{background:#b8860b;color:#1a1408;animation:wfpulse 1.8s ease-in-out infinite}
+.wfstep.err{background:#7d3232;color:#f0d0d0}
+@keyframes wfpulse{50%{filter:brightness(1.25)}}
+.wfstep b{display:block;font-size:13px;font-family:Georgia,serif}
+.wfstep span{display:block;font-size:11px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+/* --- log attività (pulsante fluttuante) --- */
+#logFab{position:fixed;right:16px;bottom:70px;z-index:40;background:#1d2733;border:1px solid #3a4a5d;
+  border-radius:20px;padding:7px 13px;font-size:12px;cursor:pointer;color:#d8c78a;display:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:300px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logFab.busy{border-color:#8a6d2f;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(138,109,47,.25)}}
+#logWin{position:fixed;right:16px;bottom:115px;width:430px;max-width:94vw;height:290px;z-index:41;
+  background:#0c1117;border:1px solid #3a4a5d;border-radius:10px;display:none;flex-direction:column;
+  box-shadow:0 8px 30px rgba(0,0,0,.7);font-family:ui-monospace,Consolas,monospace}
+#logWin header{background:#131a22;padding:8px 12px;font-size:12px;color:#d8c78a;
+  border-bottom:1px solid #2a3542;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap}
+#logWin header button{padding:2px 9px;font-size:12px}
+#logList{flex:1;overflow-y:auto;padding:8px 12px;font-size:12px;line-height:1.55}
+#logList .ln{color:#9fb0c0;border-left:2px solid #2a3542;padding-left:8px;margin-bottom:3px;word-break:break-word}
+#logList .ln.ok{color:#8fc98f;border-left-color:#2f6b3a}
+#logList .ln.err{color:#e08f8f;border-left-color:#8a3a3a}
+#logList .ln .tm{color:#5a6a7a;margin-right:6px}
+#player{display:none;max-width:340px;margin:20px auto}
+.platbtn{opacity:.5;transition:opacity .15s}
+.platbtn.on{opacity:1;outline:2px solid #c8aa5a}
+video{width:100%;border-radius:10px}
+#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;justify-content:center;align-items:center;cursor:zoom-out}
+#lightbox img{max-width:92vw;max-height:92vh;border-radius:8px}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+/* --- modal impostazioni --- */
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:60;justify-content:center;align-items:flex-start}
+#modal .box{background:#141b24;border:1px solid #2a3542;border-radius:12px;max-width:660px;width:94%;margin:50px auto;padding:18px;max-height:82vh;overflow:auto}
+.mtabs.on{background:#8a6d2f;color:#fff}
+#verbadge{font-size:11px;color:#d8c78a;border:1px solid #3a4656;border-radius:10px;padding:2px 8px;cursor:default}
+#modal code{background:#0e1319;padding:2px 6px;border-radius:4px;font-size:12px}
+#modal input,#modal select{margin-bottom:12px}
+/* --- popup scelta GPU --- */
+#gpumodal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;justify-content:center;align-items:center}
+#gpumodal .box{background:#141b24;border:1px solid #3a4656;border-radius:12px;max-width:520px;width:94%;padding:20px}
+#gpumodal h3{margin:0 0 8px;color:#d8c78a;font-family:Georgia,serif;font-size:17px}
+#gpumodal .opt{display:block;width:100%;text-align:left;margin-top:10px;padding:12px 14px;background:#0e1319;border:1px solid #2c3a49;border-radius:8px;color:#e6e2d8;cursor:pointer;font:14px system-ui}
+#gpumodal .opt:hover{border-color:#c9a24a}
+#gpumodal .opt small{display:block;color:#8fa2b5;margin-top:4px;font-size:12px;line-height:1.45}
+#gpumodal .nota{color:#8fa2b5;font-size:12px;margin-top:12px;line-height:1.5}
+select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6px;padding:7px 8px;font:13px system-ui}
+@media(max-width:900px){#side{position:fixed;left:-260px;z-index:25;transition:left .2s}#side.open{left:0}#sideToggle{display:block}header{padding-left:56px}}
+</style></head><body>
+<div id="layout">
+<aside id="side">
+  <h1>__CITTA_TITOLO__</h1>
+  <div class="sub">menù città e storie</div>
+  <button class="sec" id="btnNuovaStoria" style="width:100%;background:#8a6d2f;border-color:#c9a24a;color:#fff;font-weight:600" title="Crea una nuova storia (con ricerca su Wikipedia e controllo duplicati)" onclick="apriNuovaStoria();chiudiSide()">＋ Nuova storia</button>
+  <button class="sec" id="btnNuovaCitta" style="width:100%;margin-top:6px" title="Registra una nuova città" onclick="apriNuovaCitta();chiudiSide()">＋ Nuova città</button>
+  <div class="sec-label" style="margin-top:12px">📖 vai alla storia</div>
+  <select id="storySel" onchange="location.href='?slug='+this.value"></select>
+  <div class="sec-label">🏙 città e archivio</div>
+  <div id="cityList"></div>
+  <div class="foot">
+    <button class="sec" style="width:100%" onclick="apriImpostazioni();chiudiSide()">⚙ Impostazioni</button>
+    <span id="verbadge" style="align-self:center" title="Versione dello studio — confrontala in Impostazioni › Info">v__VERSION__</span>
+  </div>
+</aside>
+<div id="col">
+<button id="sideToggle" class="sec" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
+<header>
+  <h1>__CITTA_TITOLO__</h1>
+  <input id="titolo" style="width:280px;margin:0" title="Titolo (usato in copertina e voce)">
+</header>
+<main id="grid"></main>
+<div style="max-width:1280px;margin:0 auto;width:100%">
+<div id="player"><video controls preload="metadata"></video>
+  <div class="row" style="justify-content:center;gap:8px;margin-top:8px">
+    <button id="platIg" class="sec platbtn on" onclick="switchPlat('ig')">📱 Instagram Reel</button>
+    <button id="platTt" class="sec platbtn" onclick="switchPlat('tt')">🎵 TikTok</button>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:8px"><a id="dl" download><button class="sec">⬇ Scarica versione</button></a></div>
+</div>
+</div>
+<div id="lightbox" onclick="this.style.display='none'"><img></div>
+<div id="gpumodal">
+  <div class="box">
+    <h3>🖥 La GPU è occupata</h3>
+    <div id="gpuModalMsg" style="font-size:14px;line-height:1.5"></div>
+    <button class="opt" onclick="sceltaGpu('svuota')">🚀 Modello capace — svuota la GPU
+      <small>Chiudo i processi elencati sopra (la chat smetterà di rispondere finché non la riavvii) e carico Juggernaut XL: qualità alta, niente errori di anatomia. ~40–60 s per immagine.</small></button>
+    <button class="opt" onclick="sceltaGpu('turbo')">⚡ Turbo in GPU — non tocco nulla
+      <small>SDXL-Turbo: veloce, ma più errori (arti in più, doppioni). Se la VRAM non basta, la pipeline ripiega su CPU.</small></button>
+    <div class="nota">Se non scegli nulla entro 1 ora, la pipeline riparte in Turbo su CPU (funziona, ma lento: ~5 min per immagine).</div>
+  </div>
+</div>
+<div id="modal" onclick="if(event.target===this)chiudiImpostazioni()">
+  <div class="box">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0;font-size:16px;color:#d8c78a;font-family:Georgia,serif">⚙ Impostazioni &amp; gestione</h2>
+      <button class="sec" onclick="chiudiImpostazioni()">✕</button>
+    </div>
+    <div class="row" style="gap:6px;margin:12px 0;border-bottom:1px solid #263140;padding-bottom:10px">
+      <button class="sec mtabs on" data-m="info" onclick="mTab('info')">ℹ Info &amp; versione</button>
+      <button class="sec mtabs" data-m="citta" onclick="mTab('citta')">🏙 Nuova città</button>
+      <button class="sec mtabs" data-m="storia" onclick="mTab('storia')">📖 Nuova storia</button>
+    </div>
+    <div id="m-info">...</div>
+    <div id="m-citta" style="display:none">
+      <label>Nome città</label>
+      <input id="nc_nome" placeholder="es. Brescia, Trento, Catania…">
+      <div class="row">
+        <button onclick="creaCitta()">＋ Registra città</button>
+        <span class="badge" id="nc_esito"></span>
+      </div>
+      <p class="badge" style="margin-top:10px">Crea la cartella archivio e la rende disponibile ovunque (studio, pipeline, DB). Poi crea la prima storia dalla scheda «Nuova storia».</p>
+    </div>
+    <div id="m-storia" style="display:none">
+      <div class="row" style="align-items:flex-end;gap:8px">
+        <div style="flex:1">
+          <label>Città</label>
+          <select id="ns_citta"></select>
+        </div>
+        <button onclick="suggerisciStorie()" style="margin-bottom:2px">🔮 Cerca sul web</button>
+      </div>
+      <div id="ns_sugg"></div>
+      <label>Titolo della storia</label>
+      <input id="ns_titolo" placeholder="es. La Befana della Cavana">
+      <label>Keywords anti-duplicato (separate da virgola)</label>
+      <input id="ns_kw" placeholder="es. befana, strega, cavana">
+      <div class="row" style="margin-bottom:8px">
+        <button class="sec" onclick="controllaDup()">🔍 Controlla duplicati</button>
+        <button onclick="creaStoria()">＋ Crea storia</button>
+        <label style="text-transform:none;display:flex;gap:4px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="ns_force" style="width:auto;margin:0"> forza (rifacimento)
+        </label>
+      </div>
+      <span class="badge" id="ns_esito"></span>
+      <p class="badge" style="margin-top:10px">🔮 «Cerca sul web» propone storie e leggende della città da Wikipedia (escluso già fatto, verificato sul DB). Cliccando una proposta, titolo e keywords si compilano da soli. Il controllo duplicati confronta con il DB SQLite (db_storie.db). Creata la storia, apri la scheda con lo scheletro da compilare.</p>
+    </div>
+  </div>
+</div>
+<div id="bar">
+  <button id="genBtn" onclick="generaTutto()">🚀 Genera tutto</button>
+  <button id="rifaiBtn" class="sec" onclick="generaTutto(true)">♻️ Rifai tutto</button>
+  <div class="bar-sep"></div>
+  <button id="btnTesti"    class="sec" onclick="azioneSolo('testi')">📝 Rifai testi</button>
+  <button id="btnImmagini" class="sec" onclick="azioneSolo('immagini')">🖼 Rifai immagini</button>
+  <button id="btnVoce"     class="sec" onclick="azioneSolo('voce')">🎙 Rifai voce</button>
+  <button id="btnMusica"   class="sec" onclick="azioneSolo('musica')">🎵 Rifai musica</button>
+  <button id="monta"       class="sec" onclick="document.getElementById('salva').click().then(()=>azioneSolo('voce'))">🎬 Monta video</button>
+  <div class="bar-sep"></div>
+  <button id="salva" class="sec">💾 Salva</button>
+  <button id="btnElimina" class="sec" onclick="eliminaStoria()" style="color:#e08f8f;border-color:#5a3a3a" title="Eliminata la storia: cartella in output/_cestino, recuperabile">🗑 Elimina storia</button>
+  <span id="status"></span>
+  <div id="mon" title="Monitor di sistema — aggiornato ogni 3 secondi"></div>
+</div>
+<div id="logFab" title="Clicca per aprire il log"></div>
+<div id="logWin">
+  <header><span>📜 log attività — <span id="logSlug"></span></span><span class="row" style="gap:6px"><button class="sec" id="logClose">×</button></span></header>
+  <div id="logList"></div>
+</div>
+</div><!-- /col --></div><!-- /layout -->
+<script>
+// Questo file e' un template: va servito da studio.py (http://localhost:8777).
+// Se viene aperto direttamente come file, rimanda automaticamente al server.
+let __UNRENDERED__ = false;
+try { var __CHK__ = __SLUGS__; } catch (e) { __UNRENDERED__ = true; }
+if (__UNRENDERED__) {
+  location.replace('http://localhost:8777/');
+  document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:system-ui;color:#d8c78a">Apro Milano IG Studio su localhost:8777...</div>';
+}
+const GRUPPI = __UNRENDERED__ ? {} : __SLUGS__;
+let DATA = __UNRENDERED__ ? {titolo:'',cards:[]} : __DATA__;
+let slug = "__SLUG__";
+const PER_PAGINA = 12;
+let pagina = 0;
+let HASREEL = "__HASREEL__" == "1", REELURL = "__REELURL__";
+let _plat = 'ig';
+function platUrl(p){ return `/video/${slug}?p=${p}&t=${Date.now()}`; }
+function switchPlat(p){
+  _plat = p;
+  document.getElementById('platIg').classList.toggle('on', p==='ig');
+  document.getElementById('platTt').classList.toggle('on', p==='tt');
+  document.querySelector('#player video').src = platUrl(p);
+  document.getElementById('dl').href = `/video/${slug}?p=${p}`;
+}
+if (__UNRENDERED__) { /* il redirect sta partendo: il resto del codice gira innocuo con dati vuoti */ }
+
+function chiudiSide(){ document.getElementById('side').classList.remove('open'); }
+function apriSideCitta(c){
+  const el = document.getElementById('city_'+CSS.escape(c));
+  if (el) el.classList.add('open');
+}
+function renderMenu(){
+  // tendina: tutte le storie, raggruppate per citta'
+  const sel = document.getElementById('storySel');
+  sel.innerHTML = Object.keys(GRUPPI).map(c =>
+    '<optgroup label="'+esc(c)+'">' + GRUPPI[c].map(s =>
+      '<option value="'+s+'"'+(s==slug?' selected':'')+'>'+esc(s.replace(/_/g,' '))+'</option>').join('') + '</optgroup>').join('');
+  // lista citta' espandibili
+  const box = document.getElementById('cityList');
+  box.innerHTML = Object.keys(GRUPPI).map(c => `
+    <div class="city${c==DATA.citta?' open':''}" id="city_${CSS.escape(c)}">
+      <div class="head" onclick="this.parentNode.classList.toggle('open')">
+        <span class="arrow">▶</span> <b style="text-transform:uppercase">${esc(c)}</b>
+        <span class="n">${GRUPPI[c].length}</span>
+      </div>
+      <ul>${GRUPPI[c].map(s =>
+        `<li><a href="?slug=${s}" class="${s==slug?'on':''}">${esc(s.replace(/_/g,' '))}</a></li>`).join('')}</ul>
+    </div>`).join('');
+}
+renderMenu();
+document.getElementById('titolo').value = DATA.titolo || '';
+
+// ===== impostazioni & gestione =====
+let META = null;
+async function caricaMeta(){ META = await (await fetch('/api/meta')).json(); return META; }
+function apriImpostazioni(){ document.getElementById('modal').style.display='flex'; mTab('info'); }
+function apriNuovaStoria(){ apriImpostazioni(); mTab('storia'); }
+function apriNuovaCitta(){ apriImpostazioni(); mTab('citta'); }
+function chiudiImpostazioni(){ document.getElementById('modal').style.display='none'; }
+function mTab(t){
+  for (const b of document.querySelectorAll('.mtabs')) b.classList.toggle('on', b.dataset.m===t);
+  for (const id of ['info','citta','storia']) document.getElementById('m-'+id).style.display = (id===t?'block':'none');
+  if (t==='info') renderInfo();
+  if (t==='storia') renderCittaSelect();
+}
+async function renderInfo(){
+  const m = await caricaMeta();
+  const righe = Object.keys(m.archivi).map(c=>
+    `<tr><td style="padding:2px 10px">· ${c}</td><td style="text-align:right">${m.archivi[c]}</td></tr>`).join('');
+  document.getElementById('m-info').innerHTML = `
+    <table style="font-size:13px;width:100%">
+      <tr><td>Versione studio</td><td style="text-align:right"><b style="color:#d8c78a">v${m.versione}</b> <span class="badge">(build ${m.build})</span></td></tr>
+      <tr><td>Cartella progetto</td><td style="text-align:right;font-size:11px"><code>${m.base}</code></td></tr>
+      <tr><td>DB storie (SQLite)</td><td style="text-align:right">${m.db_totale==null?'⚠ non leggibile':m.db_totale+' storie registrate'} — <code>db_storie.db</code></td></tr>
+      <tr><td>Versione interfaccia</td><td style="text-align:right">stessa del server: se il badge in alto ≠ questa versione, <b>ricarica la pagina (Ctrl+R)</b> o riavvia lo studio</td></tr>
+    </table>
+    <div style="margin-top:14px"><label>Città registrate (storie in archivio)</label>
+      <table style="font-size:13px">${righe}</table></div>
+    <p class="badge" style="margin-top:14px">Per generare contenuti di una nuova storia, nel terminale:<br>
+      <code>venv/bin/python pipeline.py --slug &lt;città&gt;/&lt;storia&gt;</code><br>
+      oppure usa lo studio: compila le tavole e premi «Monta il reel».</p>`;
+}
+async function renderCittaSelect(){
+  const m = await caricaMeta();
+  const sel = document.getElementById('ns_citta');
+  const attuale = sel.value;
+  sel.innerHTML = Object.keys(m.archivi).map(c=>`<option value="${c}">${c} (${m.archivi[c]} stor.)</option>`).join('');
+  if (attuale && [...sel.options].some(o=>o.value===attuale)) sel.value = attuale;
+}
+async function creaCitta(){
+  const nome = document.getElementById('nc_nome').value.trim();
+  const esito = document.getElementById('nc_esito');
+  if (!nome) { esito.textContent = 'scrivi un nome'; return; }
+  esito.textContent = '…';
+  const r = await (await fetch('/api/citta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome})})).json();
+  esito.textContent = r.ok ? `✓ città «${r.citta}» registrata — ora crea una storia` : '❌ ' + (r.msg||'errore');
+  if (r.ok) document.getElementById('nc_nome').value = '';
+}
+async function controllaDup(){
+  const esito = document.getElementById('ns_esito');
+  esito.textContent = '…';
+  const r = await (await fetch('/api/storia_check',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({citta:document.getElementById('ns_citta').value, titolo:document.getElementById('ns_titolo').value, keywords:document.getElementById('ns_kw').value})})).json();
+  esito.textContent = r.dup ? '⛔ DUPLICATO: ' + r.motivo : '✓ nessuna ripetizione, storia nuova';
+  esito.style.color = r.dup ? '#e08f8f' : '#8fc98f';
+}
+// ---- suggestione storie dal web (Wikipedia) ----
+let __SUGG__ = [];
+async function suggerisciStorie(){
+  const box = document.getElementById('ns_sugg');
+  const citta = document.getElementById('ns_citta').value;
+  if (!citta) { box.innerHTML = '<span class="badge">scrivi prima una città</span>'; return; }
+  box.innerHTML = '<span class="badge">🔎 cerco storie e leggende di ' + esc(citta) + ' sul web… (10–20 s)</span>';
+  try {
+    const r = await (await fetch('/api/storia_suggerisci', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({citta, n:8})})).json();
+    if (!r.ok) { box.innerHTML = '<span class="badge" style="color:#e08f8f">❌ ' + esc(r.msg||'errore') + '</span>'; return; }
+    __SUGG__ = r.suggerimenti || [];
+    if (!__SUGG__.length) { box.innerHTML = '<span class="badge">nessuna storia trovata — provala con altre parole o inseriscila a mano</span>'; return; }
+    box.innerHTML = '<div style="margin:10px 0;border-top:1px solid #263140;padding-top:8px">' +
+      '<span class="badge">💡 ' + __SUGG__.length + ' idee trovate sul web — cliccane una per usarla</span>' +
+      __SUGG__.map((s,i)=>`<div data-i="${i}" title="Clicca per usare questa storia" style="border:1px solid #263140;border-radius:8px;padding:8px;margin:6px 0;cursor:pointer" onclick="usaSugg(${i})">
+        <div class="row" style="justify-content:space-between">
+          <b style="color:#d8c78a">${esc(s.titolo)}</b>
+          <a href="${s.url}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px">📄 fonte</a>
+        </div>
+        <div style="font-size:12px;color:#8fa2b5;margin:4px 0">${esc(s.estratto)}</div>
+        <span class="badge">${s.keywords.map(esc).join(' · ')}</span>
+      </div>`).join('') + '</div>';
+  } catch(e) {
+    box.innerHTML = '<span class="badge" style="color:#e08f8f">❌ ricerca fallita: ' + esc(String(e)) + '</span>';
+  }
+}
+let __PID__ = null;
+function usaSugg(i){
+  const s = __SUGG__[i]; if (!s) return;
+  __PID__ = s.pid || null;
+  document.getElementById('ns_titolo').value = s.titolo;
+  document.getElementById('ns_kw').value = (s.keywords||[]).join(', ');
+  // feedback immediato sulla card cliccata (verde) + deseleziona le altre
+  document.querySelectorAll('#ns_sugg [data-i]').forEach(el=>{
+    el.style.borderColor = '#263140'; el.style.background = ''; });
+  const card = document.querySelector('#ns_sugg [data-i="'+i+'"]');
+  if (card) { card.style.borderColor = '#8fc98f'; card.style.background = '#16241a'; }
+  const esito = document.getElementById('ns_esito');
+  esito.textContent = '✓ «' + s.titolo + '» compilato — ora «Controlla duplicati» e «Crea storia» (la scrittura automatica partirà da sola, con la fonte ' + (__PID__?'trovata':'non trovata — lo scrittore la cercherà da sé') + ')';
+  esito.style.color = '#8fc98f';
+  esito.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+// ---- azione principale: sempre visibile sopra le tavole ----
+async function eliminaStoria(){
+  if (!confirm('🗑 Eliminare «' + DATA.titolo + '»?\n\n· la cartella (immagini, reel, sceneggiatura) va in output/_cestino: recuperabile a mano\n· sparisce dall\'archivio della città\n· sparisce dal DB duplicati (il titolo potra\' essere ri-usato in futuro)')) return;
+  const b = document.getElementById('btnElimina');
+  b.disabled = true; b.textContent = '⏳ elimino…';
+  try {
+    const r = await (await fetch('/api/storia_elimina', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({slug})})).json();
+    if (!r.ok) { alert('❌ ' + (r.msg||'errore')); b.disabled=false; b.textContent='🗑 Elimina storia'; return; }
+    alert('✓ ' + r.msg);
+    location.href = '/';
+  } catch(e) {
+    alert('❌ ' + String(e)); b.disabled=false; b.textContent='🗑 Elimina storia';
+  }
+}
+function aggiornaAzione(nImg){
+  const scheletro = DATA.cards.some(c => /TODO/.test(c.overlay||''));
+  const t = document.getElementById('azioneTitolo');
+  const p = document.getElementById('azioneTesto');
+  const b = document.getElementById('azioneBtn');
+  if (!t) return;
+  if (scheletro) {
+    t.textContent = '1) La storia è ancora vuota: manca il testo';
+    p.innerHTML = `Le ${DATA.n_tavole||12} tavole sotto contengono solo «TODO». Premi il pulsante e il programma: <b>①</b> cerca la storia sulla Wikipedia della città, <b>②</b> la riscrive con un LLM locale in ${DATA.n_tavole||12} tavole complete — testo su schermo, voce narrante, descrizione per l\'immagine e <b>epoca storica precisa</b> (niente luminarie elettriche nel 1400) —, <b>③</b> le scrive qui nella pagina, modificabili una per una.<br>⏱ Ci vogliono 2–5 minuti; il progresso è nella barra in basso. Alla fine potrai creare le immagini col pulsante che diventerà 🚀.`;
+    b.textContent = '✍️ Scrivi la storia (2–5 min)'; b.style.display = '';
+  } else if (nImg > 0) {
+    t.textContent = `2) Il testo c'è: mancano ${nImg} ${nImg===1?'immagine':'immagini'}`;
+    p.innerHTML = `Premi il pulsante e il programma genera in un colpo solo: <b>①</b> le ${nImg} immagini mancanti (⏱ ~45 s l\'una su CPU, ~40–60 s con la GPU Juggernaut), <b>②</b> la voce narrante (sintesi locale), <b>③</b> la musica, <b>④</b> il montaggio del reel finale che vedi sotto.<br>Tutto il progresso appare nella barra in basso; puoi controllare la pagina mentre lavora.`;
+    b.textContent = `🚀 Genera ${nImg} ${nImg===1?'immagine':'immagini'} + monta il reel`;
+    b.style.display = '';
+  } else {
+    t.textContent = '3) Tutto pronto: puoi montare il reel';
+    p.innerHTML = `Tutte le ${DATA.cards.length} tavole hanno la loro immagine. Da qui puoi: <b>✏️</b> correggere i testi qui nella pagina e premere 💾 Salva in basso; <b>🎲</b> rifare la singola immagine che non ti convince; <b>🎬</b> assemblare voce + musica + video nel reel finale. Per ricominciare da zero usa ♻️ Rifai tutto nella barra in basso.`;
+    b.textContent = '🎬 Monta il reel (voce + musica + video)'; b.style.display = '';
+    b.onclick = () => azioneSolo('voce');
+  }
+}
+function azionePrincipale(){
+  const scheletro = DATA.cards.some(c => /TODO/.test(c.overlay||''));
+  if (scheletro) { autoScrivi(); return; }
+  if (DATA.cards.some(c => !c.has_img)) { generaTutto(); return; }
+  azioneSolo('voce');
+}
+async function generaTutto(tutto){
+  const b = document.getElementById('azioneBtn');
+  if (tutto) {
+    if (!confirm('♻️ RIFACIO TUTTO da zero:\n· tutte le 12 immagini (le versioni attuali vanno in cronologia, sotto ogni tavola 🎲)\n· voce narrante\n· musica\n· reel e carousel\n\nCon la GPU ora libera ci vogliono 10-20 minuti. Puoi chiudere la pagina: la generazione continua in background.')) return;
+  } else {
+    if (!confirm('Genero TUTTO in un colpo solo:\n· immagini mancanti\n· voce narrante\n· musica\n· reel e carousel\n\nLe tavole già generate NON vengono rifatte (per quelle usa 🎲 o ♻️ Rifai tutto).')) return;
+  }
+  b.disabled = true; b.textContent = '⏳ avvio…';
+  ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.disabled = true;
+  });
+  await document.getElementById('salva').click();
+  const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({slug, tutto: !!tutto})})).json();
+  if (!r.ok) { b.disabled = false; b.textContent = '🚀 Genera tutto e monta il reel'; return; }
+  pollGenera();
+}
+function rifaiTutto(){ generaTutto(true); }
+
+async function azioneSolo(solo) {
+  const msgs = {
+    testi:    '📝 RIFACIO I TESTI:\n· lo scrittore locale riscrive le 12 tavole (2-5 min)\n· poi rigenera anche le immagini\n· voce + musica + reel\n\nCi vorranno circa 15-20 minuti in totale.',
+    immagini: '🖼 RIFACIO LE IMMAGINI:\n· tutte le 12 tavole vengono rigenerate (backup in cronologia)\n· poi voce + musica + reel\n\nCirca 10-15 minuti su CPU.',
+    voce:     '🎙 RIFACIO LA VOCE:\n· salva le modifiche ai testi\n· rivede i testi su schermo e la voce\n· poi musica + montaggio reel\n\nCirca 2-5 minuti.',
+    musica:   '🎵 RIFACIO LA MUSICA:\n· rimuove la musica attuale\n· ne sintetizza una nuova\n· poi rimosca il reel\n\nCirca 2-3 minuti.',
+  };
+  if (!confirm(msgs[solo] || 'Confermi?')) return;
+  const b = document.getElementById('azioneBtn');
+  b.disabled = true; b.textContent = '⏳ avvio…';
+  // disabilita tutti i pulsanti della barra durante l'operazione
+  ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.disabled = true;
+  });
+  await document.getElementById('salva').click();
+  const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({slug, solo})})).json();
+  if (!r.ok) { b.disabled = false; b.textContent = '🚀 Genera tutto'; return; }
+  pollGenera();
+}
+
+let _pollInt = null;
+function pollGenera(){
+  const st = document.getElementById('status');
+  const b = document.getElementById('azioneBtn');
+  if (_pollInt) return;
+  _pollInt = setInterval(async () => {
+    const s = await (await fetch('/api/status/'+slug)).json();
+    st.textContent = s.state=='errore' ? '❌ ' + s.msg : '⏳ ' + (s.msg || s.state);
+    logPolla(s);
+    pollWf();
+    if (s.state == 'generazione') { b.disabled = true; b.classList.add('busy'); b.textContent = '⏳ ' + (s.msg||'generazione…'); }
+    if (s.state == 'scelta_gpu') { if (!_gpuSceltaInviata) mostraSceltaGpu(s); }
+    if (s.state != 'scelta_gpu') { _gpuSceltaInviata = false; }
+    if (s.state == 'errore') { clearInterval(_pollInt); _pollInt = null;
+      b.disabled = false; b.classList.remove('busy'); b.textContent = '🚀 Riprova — Genera tutto';
+      ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
+        const el = document.getElementById(id); if(el) el.disabled = false;
+      });
+      st.textContent = '❌ ' + s.msg; return; }
+    if (s.state == 'fatto') {
+      clearInterval(_pollInt); _pollInt = null;
+      st.textContent = '✓ reel pronto';
+      const pl = document.getElementById('player');
+      pl.style.display = 'block';
+      _plat = 'ig';
+      document.getElementById('platIg').classList.add('on');
+      document.getElementById('platTt').classList.remove('on');
+      pl.querySelector('video').src = platUrl('ig');
+      document.getElementById('dl').href = `/video/${slug}?p=ig`;
+      st.textContent = '✓ reel pronto — aggiorno la pagina…';
+      setTimeout(() => location.reload(), 1200);
+      return;
+    }
+  }, 4000);
+}
+// ---- popup scelta GPU (quando la scheda è occupata da altri processi) ----
+let _gpuSceltaInviata = false;
+function mostraSceltaGpu(s){
+  const ext = (s.gpu_ext||[]).map(p=>`${p.nome||('processo '+p.pid)} (${p.mb} MiB)`).join(', ') || 'processi esterni';
+  document.getElementById('gpuModalMsg').textContent =
+    `La fase immagini è pronta a partire, ma la GPU è occupata da: ${ext}. VRAM libera: ${s.vram||0} MiB.`;
+  document.getElementById('gpumodal').style.display = 'flex';
+  document.getElementById('status').textContent = '⏸ scelta richiesta — guarda il popup';
+}
+async function sceltaGpu(c){
+  _gpuSceltaInviata = true;
+  document.getElementById('gpumodal').style.display = 'none';
+  document.getElementById('status').textContent = c=='svuota'
+    ? '♻️ sto svuotando la GPU e carico il modello capace…'
+    : '⚡ parto con Turbo…';
+  try {
+    await fetch('/api/gpu_choice', {method:'POST', headers:{'Content-Type':'application/json'},
+                                    body: JSON.stringify({slug, choice: c})});
+  } catch(e){}
+}
+// ---- log attività: pillola fluttuante + finestrella ----
+const LOGSTATI = {'generazione':'🖼 immagini','voce':'🎙 voce','musica':'🎵 musica','montaggio':'🎬 montaggio','scrittura':'✍️ scrittura'};
+let _logAutoAperto = false;
+function logPolla(s){
+  const fab = document.getElementById('logFab');
+  const busy = ['generazione','voce','musica','montaggio','scrittura','avvio'].includes(s.state);
+  const logs = s.logs || [];
+  fab.style.display = 'block';   // sempre visibile: niente più log "sparito"
+  if (!busy && !logs.length) {
+    fab.classList.remove('busy');
+    fab.textContent = '📜 log — inattivo (clic per aprire)';
+    return;
+  }
+  // appena parte un lavoro, apre da solo la finestrella del log
+  if (busy && !_logAutoAperto) {
+    _logAutoAperto = true;
+    document.getElementById('logWin').style.display = 'flex';
+  }
+  if (!busy) _logAutoAperto = false;
+  fab.style.display = 'block';
+  fab.classList.toggle('busy', busy);
+  fab.textContent = busy ? `⏳ ${LOGSTATI[s.state]||s.state}… ${(s.msg||'').slice(0,40)}`
+                        : `📜 ${logs.length} eventi — apri log`;
+  const slugEl = document.getElementById('logSlug'); if (slugEl) slugEl.textContent = slug;
+  const list = document.getElementById('logList');
+  list.innerHTML = logs.map(l => {
+    const ok = l.state=='fatto' || String(l.msg).includes('✓');
+    const cls = l.state=='errore' ? 'err' : (ok ? 'ok' : '');
+    const tm = new Date(l.ts*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    return `<div class="ln ${cls}"><span class="tm">${tm}</span>${String(l.msg).replace(/</g,'&lt;')}</div>`;
+  }).join('') || '<div class="ln">nessun evento ancora…</div>';
+  list.scrollTop = list.scrollHeight;
+}
+document.getElementById('logFab').onclick = () => {
+  const w = document.getElementById('logWin');
+  w.style.display = w.style.display=='flex' ? 'none' : 'flex';
+};
+document.getElementById('logClose').onclick = () => document.getElementById('logWin').style.display='none';
+// ---- monitor di sistema: CPU, RAM, SWAP, VRAM, disco ----
+function _fmtGB(b){ return (b/2**30).toFixed(1); }
+function _meter(label, used, total, extra){
+  const p = total ? Math.min(100, used/total*100) : 0;
+  const cls = p > 85 ? ' crit' : (p > 65 ? ' warn' : '');
+  return `<span class="m${cls}"><b>${label}</b> <span class="track"><i style="width:${p.toFixed(0)}%"></i></span>`
+       + `<span>${used}${extra} / ${total}${extra}</span></span>`;
+}
+async function pollSys(){
+  try{
+    const s = await (await fetch('/api/sys')).json();
+    let h = _meter('CPU', s.cpu, 100, '%');
+    h += _meter('RAM', _fmtGB(s.ram.used), _fmtGB(s.ram.total), ' G');
+    if (s.swap.total > 0) h += _meter('SWAP', _fmtGB(s.swap.used), _fmtGB(s.swap.total), ' G');
+    if (s.gpu)
+      h += _meter('VRAM', s.gpu.used, s.gpu.total, ' MiB')
+         + `<span class="m" title="${s.gpu.nome}"><b>GPU</b><span>${s.gpu.util}% util · ${s.gpu.free} MiB libere</span></span>`;
+    else
+      h += `<span class="m"><b>GPU</b><span>nessuna — tutto su CPU</span></span>`;
+    h += _meter('Disco', _fmtGB(s.disk.used), _fmtGB(s.disk.total), ' G');
+    if (_modelloScrittore) h += `<span class="m" title="modelli usati dal programma"><b>✍️</b><span>testi: ${_modelloScrittore} (ollama/CPU) · immagini: Juggernaut XL</span></span>`;
+    document.getElementById('mon').innerHTML = h;
+  }catch(e){}
+}
+let _modelloScrittore = null;
+(async function caricaModelli(){
+  try{ const m = await (await fetch('/api/meta')).json(); _modelloScrittore = m.scrittore_modello || null; }catch(e){}
+})();
+pollSys(); setInterval(pollSys, 3000);
+// ---- checklist workflow (chevron stile Salesforce) ----
+async function pollWf(){
+  let w;
+  try{ w = await (await fetch('/api/wf/'+slug)).json(); }catch(e){ return; }
+  const err = w.stato == 'errore';
+  const steps = [
+    {t:'✍️ Testo', done: w.n>0 && w.testi==w.n,
+     det: !w.n ? '! niente sceneggiatura' : (w.testi==w.n ? `✓ ${w.testi}/${w.n} tavole` : `! ${w.n-w.testi} da scrivere`),
+     act: w.stato=='scrittura'},
+    {t:'🖼 Immagini', done: w.n>0 && w.immagini==w.n,
+     det: (w.stato=='generazione' && w.gen_tot) ? `⏳ ${w.gen_i}/${w.gen_tot} generate…`
+          : (w.n ? (w.immagini==w.n ? '✓ tutte fatte' : `! ${w.n-w.immagini} da fare`) : '—'),
+     act: w.stato=='generazione'},
+    {t:'🎙 Voce', done: w.voce,
+     det: w.voce ? '✓ completa' : (w.stato=='voce' ? '⏳ in sintesi…' : (w.immagini ? 'pronta a sintetizzare' : 'in attesa')),
+     act: w.stato=='voce'},
+    {t:'🎵 Musica', done: w.musica,
+     det: w.musica ? '✓ completa' : (w.stato=='musica' ? '⏳ in sintesi…' : (w.voce ? 'pronta' : 'in attesa')),
+     act: w.stato=='musica'},
+    {t:'🎬 Reel', done: w.video,
+     det: w.video ? '✓ pronto!' : (w.stato=='montaggio' ? '⏳ montaggio…' : (w.voce&&w.musica ? '! pronto a montare' : 'in attesa')),
+     act: w.stato=='montaggio'},
+  ];
+  const el = document.getElementById('wfbar'); if (!el) return;
+  el.innerHTML = steps.map(s=>{
+    let cls = 'wfstep';
+    if (s.act) cls += err ? ' err' : ' active';
+    else if (s.done) cls += ' done';
+    return `<div class="${cls}" title="${s.t}: ${s.det}"><b>${s.t}</b><span>${s.det}</span></div>`;
+  }).join('');
+}
+setInterval(pollWf, 5000);
+// se la pagina si ricarica con una generazione ancora viva, riprendi a mostrare il log
+(async function riprendiLog(){
+  try { const s = await (await fetch('/api/status/'+slug)).json(); logPolla(s);
+        if (['generazione','voce','musica','montaggio','scelta_gpu','scrittura','avvio'].includes(s.state) && !_pollInt) pollGenera();
+        // scrittura terminata durante la navigazione: aggiorna la pagina una sola volta
+        if (s.state == 'pronto' && s.msg && s.msg.includes('scrittura completata') && !sessionStorage.getItem('reload_'+slug)) {
+          sessionStorage.setItem('reload_'+slug, '1');
+          location.reload();
+        } } catch(e){}
+})();
+async function autoScrivi(){
+  const el = document.getElementById('azioneEsito');
+  if (!confirm('Avvio lo scrittore automatico? Cercherá la storia su Wikipedia e scriverá ' + (DATA.n_tavole||12) + ' tavole complete. Ci vogliono 2–5 minuti.')) return;
+  el.textContent = '⏳ avvio…';
+  const r = await (await fetch('/api/storia_scrivi', {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({slug})})).json();
+  if (!r.ok) { el.textContent = '❌ ' + (r.msg||'errore'); return; }
+  pollScrittura();
+}
+function pollScrittura(){
+  const el = document.getElementById('azioneEsito');
+  const t = setInterval(async () => {
+    try {
+      const s = await (await fetch('/api/status/' + slug)).json();
+      if (s.state === 'scrittura') { el.textContent = '✍️ ' + (s.msg || 'sta scrivendo…'); return; }
+      clearInterval(t);
+      if (s.state === 'errore') { el.textContent = '❌ ' + (s.msg || 'fallito — riprova'); return; }
+      el.textContent = '✓ fatto, ricarico…';
+      setTimeout(() => location.reload(), 800);
+    } catch(e) { clearInterval(t); el.textContent = '❌ contatto perso: ' + e; }
+  }, 5000);
+  el.textContent = '✍️ lo scrittore sta scrivendo (2–5 min)…';
+}
+
+async function creaStoria(){
+  const esito = document.getElementById('ns_esito');
+  const citta = document.getElementById('ns_citta').value, titolo = document.getElementById('ns_titolo').value.trim();
+  if (!titolo) { esito.textContent = 'manca il titolo'; return; }
+  esito.textContent = '⏳ creazione in corso…'; esito.style.color = '';
+  const r = await (await fetch('/api/storia_crea',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({citta, titolo, keywords:document.getElementById('ns_kw').value, force:document.getElementById('ns_force').checked, pid:__PID__})})).json();
+  if (!r.ok) { esito.textContent = '❌ ' + r.msg; return; }
+  __PID__ = null;
+  esito.textContent = r.scrittura ? '✓ storia creata — ✍️ scrittura automatica avviata, apro…' : '✓ storia creata, apro lo scheletro…';
+  location.href = '?slug=' + r.slug;
+}
+
+function cardHTML(c, i) {
+  return `<div class="card" id="card${i}">
+    <img src="/img/${slug}/tavola_${String(c.n).padStart(2,'0')}.png?r=${c.v||0}" onclick="lb(this.src)" title="clicca per ingrandire" onerror="this.style.opacity=.15;this.title='immagine non ancora generata — usa 🚀 Genera tutto'">
+    <div>
+      <div class="row"><span class="badge">Tavola ${c.n} · ${c.ruolo}</span>${c.has_img?'':' <span class="badge" style="color:#c9a24a">⚠ immagine non ancora generata</span>'}</div>
+      <label>Testo su schermo</label>
+      <textarea data-n="${c.n}" data-f="overlay">${esc(c.overlay)}</textarea>
+      <label>Voce narrante (vuota = legge il testo su schermo — scrivi qui solo se serve una pronuncia speciale)</label>
+      <textarea class="voce" data-n="${c.n}" data-f="voce" placeholder="${esc(c.overlay.replace(/\n/g,' '))}">${esc(c.voce||'')}</textarea>
+      ${c.voce?`<div class="row" style="margin-top:2px"><span style="font-size:11.5px;color:#c9a24a">⚠️ la voce legge QUESTO testo (non quello su schermo) — <button class="sec" data-a="vuotavoce" data-n="${c.n}" style="padding:2px 8px;font-size:11px">🧹 svuota e usa il testo su schermo</button></span></div>`:''}
+      <div class="row">
+        <button class="sec" data-a="prev" data-n="${c.n}">🔊 Ascolta</button>
+        <button class="sec" data-a="regen" data-n="${c.n}">🎲 Rigenera immagine</button>
+        ${(c.hist&&c.hist.length||c.has_bak)?`<button class="sec" data-a="restore" data-n="${c.n}">↩ Ripristina (ultima versione)</button>`:''}
+        <span class="badge" id="st${i}"></span>
+      </div>
+      ${(c.hist&&c.hist.length)?`<div class="row" style="margin-top:6px">
+        <span style="font-size:12px;color:#8fa2b5">Versioni precedenti:</span>
+        ${c.hist.map(h=>`<img src="/hist/${slug}/${h}" title="${h.replace('tavola_','').replace('.png','')}" style="width:64px;height:80px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #333" onclick="restaurare(${c.n},'${h}')">`).join('')}
+      </div>`:''}
+    </div>
+  </div>`;
+}
+async function restaurare(n, src){
+  if (!confirm('Ripristinare la versione ' + src.replace('.png','') + '?')) return;
+  await fetch('/api/restore', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n,src})});
+  location.reload();
+}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+function render(){
+  const cover = `<div class="card" id="coverCard">
+    <img src="/img/${slug}/cover.png" onclick="lb(this.src)" onerror="this.style.opacity=.15;this.title='copertina non ancora generata'">
+    <div>
+      <div class="row"><span class="badge">Copertina — brand della città: ${esc(DATA.citta||'')}</span></div>
+      <p style="font-size:13px;color:#8fa2b5">La voce apre con «${esc(DATA.apribile||'Storie, racconti e leggende')}.» e la copertina mostra il nome della città.</p>
+    </div>
+  </div>`;
+  const n = DATA.cards.length;
+  const pagine = Math.max(1, Math.ceil(n / PER_PAGINA));
+  if (pagina >= pagine) pagina = pagine - 1;
+  const slice = DATA.cards.slice(pagina * PER_PAGINA, (pagina + 1) * PER_PAGINA);
+  const nav = n > PER_PAGINA ? `<div class="row" style="justify-content:center;margin:6px 0 14px">
+      <button class="sec" id="pgPrev" ${pagina==0?'disabled':''}>‹‹ Precedenti</button>
+      <span class="badge">Tavole ${pagina*PER_PAGINA+1}–${Math.min(n,(pagina+1)*PER_PAGINA)} di ${n} · pagina ${pagina+1}/${pagine}</span>
+      <button class="sec" id="pgNext" ${pagina==pagine-1?'disabled':''}>Successive ››</button>
+      <select id="pgGo" style="background:#141b24;color:#d8c78a;border:1px solid #263140;border-radius:6px;padding:4px">
+        ${Array.from({length:pagine},(_,k)=>`<option value="${k}" ${k==pagina?'selected':''}>pagina ${k+1}</option>`).join('')}
+      </select></div>` : '';
+  const nImg = DATA.cards.filter(c => !c.has_img).length;
+  const pronto = nImg == 0;
+  const banner = `<div class="card" style="display:block;border-color:#3a5a40;border-width:2px;padding:16px 20px" id="azioneCard">
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:360px">
+        <span class="badge">🚀 azione principale — il passo da fare adesso</span>
+        <div style="font-size:18px;color:#d8c78a;font-weight:700;margin:10px 0 6px;font-family:Georgia,serif" id="azioneTitolo"></div>
+        <p style="font-size:14px;color:#a8b8c8;margin:0;line-height:1.6;max-width:980px" id="azioneTesto"></p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:220px">
+        <button id="azioneBtn" onclick="azionePrincipale()" style="font-size:15px;padding:12px 22px"></button>
+        <span id="azioneEsito" style="font-size:13px;color:#8fa2b5;max-width:260px"></span>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('grid').innerHTML = '<div id="wfbar"></div>' + nav + cover + banner + slice.map(cardHTML).join('') + nav;
+  aggiornaAzione(nImg);
+  pollWf();
+  const go = p => { pagina = Math.max(0, Math.min(pagine-1, p)); render(); window.scrollTo({top:0}) };
+  const bp = document.getElementById('pgPrev'); if (bp) bp.onclick = () => go(pagina-1);
+  const bn = document.getElementById('pgNext'); if (bn) bn.onclick = () => go(pagina+1);
+  const bg = document.getElementById('pgGo'); if (bg) bg.onchange = () => go(parseInt(bg.value));
+  document.getElementById('grid').addEventListener('click', async ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const n = parseInt(b.dataset.n), i = DATA.cards.findIndex(c => c.n == n);
+    const st = document.getElementById('st'+i);
+    if (b.dataset.a == 'prev') {
+      const ta = document.querySelector(`textarea[data-n="${n}"][data-f="voce"]`);
+      const ov = document.querySelector(`textarea[data-n="${n}"][data-f="overlay"]`);
+      const text = (ta.value.trim() || ov.value.trim());
+      st.innerHTML = '<span class="spin">⏳</span> sintesi…';
+      await fetch('/api/preview', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n,text})});
+      st.innerHTML = '';
+      const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play();
+    }
+    if (b.dataset.a == 'regen') {
+      if (!confirm('Rigenerare la tavola ' + n + ' con un nuovo seed? L\'attuale verrà salvata nella cronologia delle versioni.')) return;
+      st.innerHTML = '<span class="spin">⏳</span> generazione (1-2 min su CPU)…';
+      await fetch('/api/regen', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n})});
+      pollRegen(slug, n, i);
+    }
+    if (b.dataset.a == 'restore') {
+      await fetch('/api/restore', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n})});
+      location.reload();
+    }
+    if (b.dataset.a == 'vuotavoce') {
+      const tv = document.querySelector(`textarea[data-n="${n}"][data-f="voce"]`);
+      if (tv) { tv.value = ''; const ov = document.querySelector(`textarea[data-n="${n}"][data-f="overlay"]`);
+                tv.placeholder = ov ? ov.value.replace(/\n/g,' ') : ''; }
+      b.closest('.row').remove();
+    }
+
+  });
+  // quando modifichi il testo su schermo, il placeholder del campo voce segue in tempo reale
+  document.getElementById('grid').addEventListener('input', ev => {
+    const t = ev.target;
+    if (!t.matches || !t.matches('textarea[data-f="overlay"]')) return;
+    const tv = t.closest('.card').querySelector('textarea[data-f="voce"]');
+    if (tv && !tv.value.trim()) tv.placeholder = t.value.replace(/\n/g, ' ');
+  });
+}
+async function pollRegen(slug, n, i) {
+  const img = document.querySelector(`#card${i} img`);
+  const st = document.getElementById('st'+i);
+  const t = setInterval(async () => {
+    const s = await (await fetch('/api/status/'+slug)).json();
+    if (s.regen_n == n) return;
+    clearInterval(t);
+    if (s.state == 'errore') { st.textContent = '❌ ' + s.msg; return; }
+    st.textContent = '';
+    img.src = `/img/${slug}/tavola_${String(n).padStart(2,'0')}.png?r=${Date.now()}`;
+  }, 3000);
+}
+function lb(src){const l=document.getElementById('lightbox');l.querySelector('img').src=src;l.style.display='flex';}
+
+document.getElementById('salva').onclick = async () => {
+  const tavole = [...document.querySelectorAll('textarea')].map(t => {
+    const ta = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="overlay"]`);
+    const tv = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="voce"]`);
+    return {n: parseInt(t.dataset.n), overlay: ta.value, voce: tv.value};
+  });
+  const r = await fetch('/api/save', {method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({slug, tavole, titolo: document.getElementById('titolo').value})});
+  document.getElementById('status').textContent = r.ok ? '✓ salvato' : '❌ errore salvataggio';
+};
+
+// il pulsante #monta ora usa azioneSolo('voce') tramite onclick inline
+// non serve altro handler qui
+
+if (HASREEL) {
+  const pl = document.getElementById('player');
+  pl.style.display = 'block';
+  pl.querySelector('video').src = REELURL;
+  document.getElementById('dl').href = `/video/${slug}?p=ig`;
+  // se non esiste ancora la versione TikTok, attenua il pulsante
+  fetch('/api/status/'+slug).then(r=>r.json()).then(s=>{
+    if (s && !s.video_tt) document.getElementById('platTt').style.opacity = .25;
+  }).catch(()=>{});
+}
+render();
+</script></body></html>

@@ -1,0 +1,20 @@
+# ambiente e output pesanti
+venv/
+venv-kokoro/
+output/
+voices/
+
+# file generati / grandi
+*.zip
+*.wav
+*.mp4
+*.onnx
+*.db
+
+# log e lock
+*.log
+*.lock
+__pycache__/
+
+# stato locale della sandbox
+.unsloth_sandbox_remap.json

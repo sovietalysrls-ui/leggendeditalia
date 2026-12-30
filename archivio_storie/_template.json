@@ -1,0 +1,25 @@
+{
+  "nome_storia_esempio": {
+    "titolo": "Il titolo della storia",
+    "slug": "nome_storia_esempio",
+    "caption": "Testo del post Instagram (va bene con emoji e a capo)",
+    "tavole": [
+      {
+        "n": 1,
+        "ruolo": "hook",
+        "overlay": "Milano ha un serpente.\nE nessuno sa quando morira'.",
+        "prompt": "dark cinematic illustration, [soggetto], [luogo], [momento], night, fog, gothic atmosphere, deep teal and ember-orange accents, dramatic rim lighting, painterly digital art, movie poster composition",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 2,
+        "ruolo": "setup",
+        "overlay": "Anno 1200.\nUna famiglia prende\nil controllo di Milano:\ni Visconti.",
+        "prompt": "dark cinematic illustration, [soggetto], [luogo], torchlit stone street, embers in the air, chiaroscuro lighting, painterly digital art",
+        "umore": "epico",
+        "epoca": "medieval period, middle ages"
+      }
+    ]
+  }
+}

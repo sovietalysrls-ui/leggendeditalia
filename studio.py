@@ -1,0 +1,902 @@
+# -*- coding: utf-8 -*-
+"""Studio di revisione: storyboard editabile prima del montaggio.
+Avvio: venv/bin/python studio.py  ->  http://localhost:8777"""
+import json, os, random, re, shutil, signal, subprocess, sys, threading, time
+from flask import Flask, request, jsonify, send_file, abort
+import citta_lib
+import db_storie
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+OUTROOT = f"{BASE}/output"
+
+# versione unica del progetto: tutti gli script/interfacce la leggono da qui
+try:
+    _v = open(f"{BASE}/VERSION", encoding="utf-8").read().strip().split("\n")
+    VERSION = _v[0]
+    BUILD = _v[1] if len(_v) > 1 else "?"
+except OSError:
+    VERSION, BUILD = "dev", "?"
+
+def slug_citta(slug):
+    try:
+        return citta_lib.citta_di(slug)
+    except KeyError:
+        return "milano"
+
+def all_slugs():
+    """tutte le storie di tutte le citta', ordine stabile"""
+    out = []
+    for c in citta_lib.REG:
+        out += list(citta_lib.archivio(c).keys())
+    return out
+
+SLUGS = all_slugs() or ["biscione"]
+
+def _refresh_slugs():
+    SLUGS[:] = all_slugs() or SLUGS
+PY = f"{BASE}/venv/bin/python"          # PIL/torch/diffusers: copertina, montaggio, rigenera
+PYVOICE = f"{BASE}/venv-kokoro/bin/python"  # kokoro: sintesi vocale
+app = Flask(__name__)
+
+@app.after_request
+def no_cache(resp):
+    # le pagine HTML non vanno in cache: il browser deve sempre prendere
+    # la versione nuova (evita che restino pagine vecchie con bottoni morti)
+    if resp.mimetype == "text/html":
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+    return resp
+
+def dpath(slug): return citta_lib.outdir(slug_citta(slug), slug)
+def status_path(slug): return f"{dpath(slug)}/studio_status.json"
+_pipe_cache = None
+
+def json_load_rob(p, *fallbacks):
+    """legge un JSON; se il file è vuoto/corrotto (scrittura a metà, ecc.)
+    prova i fallback, poi alza. Evita 'Expecting value' su file a metà scrittura."""
+    for f in (p, *fallbacks):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                return json.load(fh)
+        except Exception:
+            continue
+    raise ValueError(f"impossibile leggere il JSON: {p}")
+
+def json_dump_atomic(d, p):
+    """scrive il JSON su file temporaneo e fa rename atomico:
+    i reader non vedono mai un file a metà."""
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False, indent=1)
+        fh.flush(); os.fsync(fh.fileno())
+    os.replace(tmp, p)
+
+def set_status(slug, **kw):
+    p = status_path(slug)
+    d = {}
+    if os.path.exists(p):
+        try: d = json.load(open(p))
+        except Exception: pass
+    d.update(kw); d["ts"] = time.time()
+    json.dump(d, open(p, "w"))
+
+_prev_job = None  # single-thread: il job di generazione immagina e' uno alla volta
+
+def _reset_stati_morti():
+    """solo all'avvio del server: una generazione 'in corso' da una sessione
+    precedente non è più viva → azzera. NON va chiamato a ogni page load,
+    altrimenti un F5 durante la generazione spegne l'indicatore."""
+    for s in all_slugs():
+        p = status_path(s)
+        if not os.path.exists(p):
+            continue
+        try:
+            st = json.load(open(p))
+            if st.get("state") in ("generazione", "voce", "musica", "montaggio", "scrittura"):
+                st["state"], st["msg"] = "", ""
+                json.dump(st, open(p, "w"))
+        except Exception:
+            pass
+
+def _load_pipe():
+    global _pipe_cache
+    if _pipe_cache is None:
+        import torch
+        from diffusers import AutoPipelineForText2Image
+        from generate_images import STYLE, FIGURE_FIX, FIGURE_RE  # noqa
+        pipe = AutoPipelineForText2Image.from_pretrained("stabilityai/sd-turbo", torch_dtype=torch.float32)
+        _pipe_cache = (pipe, torch, STYLE, FIGURE_FIX, FIGURE_RE)
+    return _pipe_cache
+
+# ---------------- pagine ----------------
+@app.get("/")
+def home():
+    slug = request.args.get("slug", SLUGS[0])
+    cards = []
+    try:
+        d = json_load_rob(f"{dpath(slug)}/sceneggiatura.json")
+    except Exception:
+        d = {"titolo": slug, "tavole": []}
+    for t in d["tavole"]:
+        n = t["n"]
+        has_bak = os.path.exists(f"{dpath(slug)}/images/tavola_{n:02d}_bak.png")
+        hist = []
+        hdir = f"{dpath(slug)}/images/history"
+        if os.path.isdir(hdir):
+            hist = sorted((f for f in os.listdir(hdir) if f.startswith(f"tavola_{n:02d}_") and f.endswith(".png")),
+                          reverse=True)
+        cards.append({"n": n, "overlay": t["overlay"], "voce": t.get("voce", ""),
+                      "ruolo": t.get("ruolo", ""), "has_bak": has_bak, "hist": hist,
+                      "has_img": os.path.exists(f"{dpath(slug)}/images/tavola_{n:02d}.png")})
+    reel = f"{dpath(slug)}/reel_{slug}.mp4"
+    citta = slug_citta(slug)
+    info = citta_lib.REG.get(citta, {})
+    # raggruppamento per citta' per le tab: {citta: [slug,...]}
+    gruppi = {}
+    for s in all_slugs():
+        gruppi.setdefault(slug_citta(s), []).append(s)
+    return PAGE.replace("__SLUGS__", json.dumps(gruppi)).replace("__SLUG__", slug) \
+             .replace("__VERSION__", VERSION).replace("__BUILD__", BUILD) \
+             .replace("__CITTA_TITOLO__", info.get("titolo_sito", slug.upper())) \
+             .replace("__DATA__", json.dumps({"titolo": d["titolo"], "cards": cards, "n_tavole": len(cards), \
+                                              "citta": citta, "apribile": info.get("apribile", "")})) \
+             .replace("__HASREEL__", "1" if os.path.exists(reel) else "0") \
+             .replace("__REELURL__", f"/video/{slug}?t={int(time.time())}")
+
+@app.get("/img/<slug>/<name>")
+def img(slug, name):
+    if slug not in SLUGS or ".." in name: abort(404)
+    return send_file(f"{dpath(slug)}/images/{name}")
+
+@app.get("/video/<slug>")
+def video(slug):
+    if slug not in SLUGS: abort(404)
+    p = request.args.get("p", "ig")
+    f = {"ig": f"{dpath(slug)}/reel_{slug}_IG.mp4",
+         "tt": f"{dpath(slug)}/reel_{slug}_TikTok.mp4"}.get(p)
+    if not f or not os.path.exists(f):   # fallback: nome storico
+        f = f"{dpath(slug)}/reel_{slug}.mp4"
+    return send_file(f, conditional=True)
+
+# ---------------- salvataggio testi ----------------
+@app.post("/api/save")
+def save():
+    b = request.json
+    slug = b["slug"]
+    p = f"{dpath(slug)}/sceneggiatura.json"
+    d = json_load_rob(p)
+    for item in b["tavole"]:
+        for t in d["tavole"]:
+            if t["n"] == item["n"]:
+                t["overlay"] = item["overlay"].rstrip()
+                if item.get("voce", "").strip() and item["voce"].strip() != item["overlay"].strip():
+                    t["voce"] = item["voce"].strip()
+                else:
+                    t.pop("voce", None)
+    if b.get("titolo") is not None:
+        d["titolo"] = b["titolo"]
+    json_dump_atomic(d, p)
+    if b.get("titolo") is not None:
+        subprocess.run([PY, f"{BASE}/cover.py", "--slug", slug,
+                        "--citta", slug_citta(slug)], capture_output=True)
+    return jsonify({"ok": True})
+
+# ---------------- anteprima voce per tavola ----------------
+@app.post("/api/preview")
+def preview():
+    b = request.json
+    slug, n, testo = b["slug"], b["n"], b["text"]
+    out = f"/tmp/prev_{slug}_{n}.wav"
+    if os.path.exists(out) and time.time() - os.path.getmtime(out) < 3600:
+        pass
+    def work():
+        import voice
+        voice.parla(voice.pulisci(testo), out, 1.0)
+    threading.Thread(target=work, daemon=True).start()
+    return jsonify({"ok": True, "url": f"/prev/{slug}/{n}?t={int(os.path.getmtime(out)) if os.path.exists(out) else 1}"})
+
+@app.get("/prev/<slug>/<n>")
+def prev(slug, n):
+    return send_file(f"/tmp/prev_{slug}_{n}.wav")
+
+# ---------------- rigenera immagine ----------------
+@app.post("/api/regen")
+def regen():
+    b = request.json
+    slug, n = b["slug"], b["n"]
+    def work():
+        try:
+            set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
+            r = subprocess.run([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)],
+                               capture_output=True, text=True, cwd=BASE)
+            if r.returncode != 0:
+                set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
+            else:
+                # la tavola e' già salvata con grana+vignettatura (regen_worker)
+                # ora riallinea carousel+reel cosi' anche MOVIMENTO e video
+                # siano aggiornati alla nuova immagine
+                set_status(slug, regen_n=0, state="assemblaggio", msg="rilancio carousel+reel (1-3 min)...")
+                subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
+                               capture_output=True, text=True, cwd=BASE)
+                set_status(slug, regen_n=0, state="", msg="")
+        except Exception as e:
+            set_status(slug, regen_n=0, state="errore", msg=str(e)[:200])
+    threading.Thread(target=work, daemon=True).start()
+    return jsonify({"ok": True})
+
+@app.get("/hist/<slug>/<name>")
+def hist_img(slug, name):
+    if slug not in SLUGS or ".." in name or not name.endswith(".png"):
+        abort(404)
+    return send_file(f"{dpath(slug)}/images/history/{name}")
+
+@app.post("/api/restore")
+def restore():
+    b = request.json
+    slug, n = b["slug"], b["n"]
+    cur = f"{dpath(slug)}/images/tavola_{n:02d}.png"
+    # salva la versione attuale in cronologia prima di ripristinare
+    if os.path.exists(cur):
+        import time as _t
+        hdir = f"{dpath(slug)}/images/history"
+        os.makedirs(hdir, exist_ok=True)
+        src = f"{hdir}/tavola_{n:02d}_restore_{_t.strftime('%Y%m%d_%H%M%S')}.png"
+        shutil.copy(cur, src)
+    src_name = b.get("src")
+    if src_name and ".." not in src_name:
+        cand = f"{dpath(slug)}/images/history/{src_name}"
+    else:
+        hdir = f"{dpath(slug)}/images/history"
+        h = sorted((f for f in os.listdir(hdir) if f.startswith(f"tavola_{n:02d}_") and f.endswith(".png")), reverse=True) if os.path.isdir(hdir) else []
+        cand = f"{hdir}/{h[0]}" if h else f"{dpath(slug)}/images/tavola_{n:02d}_bak.png"
+    if os.path.exists(cand):
+        shutil.copy(cand, cur)
+    return jsonify({"ok": True})
+
+# ---------------- suggestione storie da Wikipedia ----------------
+import suggest_storie
+import scrittore_storie
+import threading
+
+_writer_lock = threading.Lock()
+
+def _scrivi_bg(slug, pid=None):
+    """thread: lo scrittore LLM compila la sceneggiatura (2-5 min su CPU)."""
+    citta = slug_citta(slug)
+    with _writer_lock:
+        try:
+            _log_line(slug, "scrittura", f"✍️ scrittore locale: {scrittore_storie.MODEL} (ollama, CPU) — cerco la fonte e scrivo le tavole…")
+            set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (2-5 min)...")
+            storia = citta_lib.archivio(citta).get(slug, {})
+            titolo = storia.get("titolo", slug.replace("_", " "))
+            out = scrittore_storie.scrivi(citta, titolo, pid=pid)
+            # salva nell'archivio della citta'
+            arch = citta_lib.archivio(citta)
+            arch[slug] = out
+            ap = f"{citta_lib.BASE}/{citta_lib.REG[citta]['archivio']}"
+            json_dump_atomic(arch, ap)
+            # copia nella cartella di lavoro + copertina citta'
+            dd = citta_lib.outdir(citta, slug)
+            os.makedirs(f"{dd}/images", exist_ok=True)
+            json_dump_atomic(out, f"{dd}/sceneggiatura.json")
+            subprocess.run([PY, f"{BASE}/cover.py", "--slug", slug, "--citta", citta],
+                           capture_output=True)
+            _log_line(slug, "scrittura", f"✓ scrittura completata: {len(out['tavole'])} tavole — ora puoi generaLe le immagini sul testo definitivo")
+            set_status(slug, state="pronto", msg=f"scrittura completata: {len(out['tavole'])} tavole")
+        except Exception as e:
+            _log_line(slug, "errore", f"scrittura fallita: {str(e)[:200]}")
+            set_status(slug, state="errore", msg=f"scrittura fallita: {e}")
+
+@app.post("/api/storia_scrivi")
+def api_storia_scrivi():
+    b = request.json or {}
+    slug = b.get("slug") or ""
+    if slug not in SLUGS:
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    threading.Thread(target=_scrivi_bg, args=(slug, b.get("pid")), daemon=True).start()
+    return jsonify({"ok": True})
+
+@app.post("/api/storia_suggerisci")
+def api_storia_suggerisci():
+    b = request.json or {}
+    citta = (b.get("citta") or "").strip().lower()
+    if not citta:
+        return jsonify({"ok": False, "msg": "citta' obbligatoria"}), 400
+    try:
+        n = int(b.get("n", 8))
+    except ValueError:
+        n = 8
+    try:
+        sugg = suggest_storie.cerca(citta, n=n)
+    except Exception as e:
+        return jsonify({"ok": False, "msg": f"ricerca web fallita: {e}"}), 502
+    return jsonify({"ok": True, "citta": citta, "suggerimenti": sugg})
+
+# ---------------- meta / citta' / storie (pannello impostazioni) ----------------
+@app.get("/api/meta")
+def meta():
+    per_citta = {c: len(citta_lib.archivio(c)) for c in citta_lib.REG}
+    try:
+        db_tot = len(db_storie.lista())
+    except Exception:
+        db_tot = None
+    return jsonify({"versione": VERSION, "build": BUILD, "base": BASE,
+                    "citta": list(citta_lib.REG.keys()), "archivi": per_citta,
+                    "db_totale": db_tot, "db_path": db_storie.DB_PATH,
+                    "scrittore_modello": getattr(scrittore_storie, "MODEL", "?")})
+
+@app.post("/api/citta")
+def api_citta():
+    nome = (request.json.get("nome") or "").strip()
+    if not nome:
+        return jsonify({"ok": False, "msg": "nome vuoto"}), 400
+    c = citta_lib.aggiungi_citta(nome)
+    _refresh_slugs()
+    return jsonify({"ok": True, "citta": c})
+
+@app.post("/api/storia_check")
+def api_storia_check():
+    b = request.json
+    kw = [k.strip() for k in (b.get("keywords") or "").split(",") if k.strip()]
+    dup, motivo = db_storie.controllo_duplicato((b.get("citta") or "").strip().lower(),
+                                                b.get("titolo") or "", kw)
+    return jsonify({"dup": dup, "motivo": motivo})
+
+@app.post("/api/storia_crea")
+def api_storia_crea():
+    b = request.json
+    citta = (b.get("citta") or "").strip().lower()
+    titolo = (b.get("titolo") or "").strip()
+    if not citta or not titolo:
+        return jsonify({"ok": False, "msg": "citta' e titolo obbligatori"}), 400
+    cmd = [sys.executable, f"{BASE}/nuova_storia.py", "--citta", citta,
+           "--titolo", titolo, "--keywords", b.get("keywords") or ""]
+    if b.get("force"):
+        cmd.append("--force")
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=BASE)
+    out = ((r.stdout or "") + (r.stderr or "")).strip()
+    _refresh_slugs()
+    m = re.search(r"Storia:\s*\S+?/(\S+)", out)
+    slug_nuovo = m.group(1) if m else None
+    # rendi subito la storia editabile nello studio: scrivi lo sceneggiatura
+    # di lavoro (scheletro) nella cartella output, se non esiste ancora
+    scrittura = False
+    try:
+        if r.returncode == 0 and slug_nuovo:
+            storia = citta_lib.archivio(citta).get(slug_nuovo)
+            d = citta_lib.outdir(citta, slug_nuovo)
+            if storia and not os.path.exists(f"{d}/sceneggiatura.json"):
+                os.makedirs(f"{d}/images", exist_ok=True)
+                json_dump_atomic(storia, f"{d}/sceneggiatura.json")
+    except Exception as e:
+        out += f"\n[warn] sceneggiatura non copiata: {e}"
+    # fonte Wikipedia: se il frontend non ha già un pid, lo cerco io dal titolo
+    pid = b.get("pid")
+    if not pid and r.returncode == 0 and slug_nuovo:
+        try:
+            pid = scrittore_storie.cerca_pid(titolo)
+        except Exception:
+            pid = None
+    # con la fonte: lo scrittore LLM compila tutta la storia da sé
+    if r.returncode == 0 and slug_nuovo and pid:
+        _refresh_slugs()
+        threading.Thread(target=_scrivi_bg, args=(slug_nuovo, int(pid)),
+                         daemon=True).start()
+        scrittura = True
+        out += f"\n[wikipedia] fonte trovata (pid {pid}): scrittura automatica avviata con {scrittore_storie.MODEL}"
+    return jsonify({"ok": r.returncode == 0, "msg": out[-600:], "slug": slug_nuovo,
+                    "scrittura": scrittura})
+
+@app.post("/api/storia_elimina")
+def api_storia_elimina():
+    """Elimina una storia: cartella in output/_cestino (recuperabile),
+    voce dall'archivio json e dal DB duplicati."""
+    slug = (request.json.get("slug") or "").strip()
+    if not slug or slug not in SLUGS or ".." in slug:
+        return jsonify({"ok": False, "msg": "storia non trovata"}), 404
+    citta = slug_citta(slug)
+    d = citta_lib.outdir(citta, slug)
+    # titolo per il messaggio e per il DB (dal lavoro corrente o dall'archivio)
+    titolo = None
+    try:
+        titolo = json.load(open(f"{d}/sceneggiatura.json", encoding="utf-8")).get("titolo")
+    except Exception:
+        pass
+    try:
+        for k, v in citta_lib.archivio(citta).items():
+            if v.get("slug") == slug or k == slug:
+                titolo = titolo or v.get("titolo")
+    except Exception:
+        pass
+    # 1) cartella in _cestino (non cancellata proprio: recuperabile)
+    cest = f"{OUTROOT}/_cestino"
+    os.makedirs(cest, exist_ok=True)
+    dest = f"{cest}/{citta}__{slug}__{int(time.time())}"
+    shutil.move(d, dest)
+    # 2) tolgo dal json di archivio della citta'
+    try:
+        ap = f"{BASE}/{citta_lib.REG[citta]['archivio']}"
+        arch = json.load(open(ap, encoding="utf-8"))
+        arch = {k: v for k, v in arch.items() if k != slug and not (
+            isinstance(v, dict) and v.get("slug") == slug)}
+        json_dump_atomic(arch, ap)
+    except Exception as e:
+        return jsonify({"ok": False, "msg": f"cartella spostata ma archivio non aggiornato: {e}"}), 500
+    # 3) tolgo dal DB duplicati (il DB ha il slug del TITOLO, non quello
+    #    della cartella: provo con il titolo esatto e con lo slug normalizzato)
+    try:
+        rimosso_db = db_storie.elimina(citta, titolo=titolo, slug=slug.replace("_", "-"))
+    except Exception:
+        rimosso_db = False
+    _refresh_slugs()
+    return jsonify({"ok": True, "slug_rimosso": slug,
+                    "msg": f"\u00ab{titolo or slug}\u00bb eliminata (cartella in output/_cestino, recuperabile; DB: {'ok' if rimosso_db else 'voce non presente'})"})
+
+# ---------------- montaggio ----------------
+def monta(slug):
+    try:
+        set_status(slug, state="voce", msg="sintesi voce in corso (copertina + 12 tavole)...")
+        r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
+        if r.returncode != 0:
+            set_status(slug, state="errore", msg=(r.stderr or r.stdout)[-300:]); return
+        set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok (2 export)...")
+        r = subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
+        if r.returncode != 0:
+            set_status(slug, state="errore", msg=(r.stderr or r.stdout)[-300:]); return
+        set_status(slug, state="fatto", msg="reel IG + TikTok pronti")
+    except Exception as e:
+        set_status(slug, state="errore", msg=str(e)[:300])
+
+@app.post("/api/monta")
+def monta_start():
+    slug = request.json["slug"]
+    threading.Thread(target=monta, args=(slug,), daemon=True).start()
+    return jsonify({"ok": True})
+
+# ---------------- genera tutto (immagini + voce + musica + reel) ----------------
+_gen_lock = threading.Lock()
+
+def _free_vram_mb():
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free",
+                              "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=30)
+        return int(out.stdout.strip().splitlines()[0])
+    except Exception:
+        return 0
+
+# ---------------- scelta GPU: modello capace + popup "svuota o turbo" ----------
+# Regola decisa dall'utente: le tavole definitive usano il modello CAPACE
+# (Juggernaut/SDXL Base, ~28 step) che va SOLO su GPU. Quando arriva la fase
+# immagini:
+#  · GPU libera e >=7GB -> carico il capace, senza chiedere nulla
+#  · GPU occupata da processi che NON sono del programma -> popup nel browser:
+#      "svuota la GPU e usa il capace" oppure "turbo su GPU (rischi OOM)"
+#  · niente CUDA -> turbo su CPU (comportamento vecchio)
+NOI = ("generate_images.py", "regen_worker.py")   # processi GPU nostri
+_gpu_choice_ev = {}    # slug -> threading.Event (sblocco al clic nel popup)
+_gpu_choice_res = {}   # slug -> "svuota" | "turbo"
+
+CAPABLE_MB = 7000      # VRAM necessaria al modello capace (fp16 + margine)
+
+
+def _cuda_presente():
+    return subprocess.run(["nvidia-smi"], capture_output=True, timeout=15).returncode == 0
+
+
+def _gpu_procs_esterne():
+    """[(pid, MB, nome)] dei processi che usano la GPU ma NON sono del programma.
+    Il nome si legge da /proc/<pid>/cmdline; se non leggibile, pid sconosciuto
+    viene considerato esterno (meglio un popup di troppo che un OOM)."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory",
+                              "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=30)
+        res = []
+        for line in out.stdout.strip().splitlines():
+            pid, mb = [x.strip() for x in line.split(",")[:2]]
+            pid = int(pid); mb = int(mb)
+            try:
+                cmd = open(f"/proc/{pid}/cmdline", "rb").read().decode("utf-8", "replace")
+            except OSError:
+                cmd = "?"   # non leggibile: trattalo come esterno
+            nome = os.path.basename(cmd.split("\x00")[0]) or cmd.split()[0][:20]
+            if any(p in cmd for p in NOI):
+                continue    # nostro: non e' 'esterno'
+            res.append((pid, mb, nome))
+        return res
+    except Exception:
+        return []
+
+
+def _svuota_gpu(serve_mb, timeout=90):
+    """SIGTERM ai processi esterni, poi SIGKILL se non bastano. Ritorna la VRAM
+    libera finale."""
+    pids = [p for p, _, _ in _gpu_procs_esterne()]
+    for p in pids:
+        try:
+            os.kill(p, signal.SIGTERM)
+        except OSError:
+            pass
+    for _ in range(10):
+        time.sleep(3)
+        if _free_vram_mb() >= serve_mb:
+            break
+    for p in pids:   # i testardi li eliminiamo
+        try:
+            os.kill(p, signal.SIGKILL)
+        except OSError:
+            pass
+    for _ in range(10):
+        time.sleep(3)
+        f = _free_vram_mb()
+        if f >= serve_mb:
+            return f
+    return f
+
+
+def _scelta_motore_gpu(slug, n_img):
+    """Decide (model, argv_extra) per la fase immagini. Puo' BLOCCARE aspettando
+    la scelta dell'utente nel popup (stato 'scelta_gpu')."""
+    free = _free_vram_mb()
+    if not _cuda_presente():
+        return "stabilityai/sdxl-turbo", []
+    ext = _gpu_procs_esterne()
+    if not ext and free >= CAPABLE_MB:
+        _log_line(slug, "generazione", f"✓ GPU libera ({free}MiB): modello CAPACE su GPU "
+                                       f"(~{n_img} tavole × ~40-60s)")
+        return "capable", ["--device", "cuda"]
+    if ext:
+        occ = ", ".join(f"{n} ({mb}MB)" for _, mb, n in ext[:4])
+        ev = threading.Event()
+        _gpu_choice_ev[slug] = ev
+        _gpu_choice_res.pop(slug, None)
+        _log_line(slug, "scelta_gpu", f"⚠ GPU occupata da: {occ} — libera: {free}MiB. "
+                                      f"In attesa della tua scelta nel popup...")
+        set_status(slug, state="scelta_gpu",
+                   msg=f"GPU occupata da {occ} — scegli nel popup",
+                   gpu_ext=[{"pid": p, "mb": mb, "nome": n} for p, mb, n in ext],
+                   vram=free)
+        ev.wait(timeout=3600)   # 1 ora: se non rispondi, fallback CPU
+        choice = _gpu_choice_res.pop(slug, None)
+        _gpu_choice_ev.pop(slug, None)
+        if choice == "svuota":
+            _log_line(slug, "scelta_gpu", "♻️ svuoto la GPU: chiudo i processi esterni...")
+            set_status(slug, state="generazione", msg="svuoto la GPU e carico il modello capace...")
+            f = _svuota_gpu(CAPABLE_MB)
+            if f >= CAPABLE_MB:
+                _log_line(slug, "generazione", f"✓ GPU svuotata ({f}MiB liberi): modello CAPACE su GPU")
+                return "capable", ["--device", "cuda"]
+            _log_line(slug, "generazione", f"⚠ anche dopo la pulizia restano solo {f}MiB: turbo su CPU")
+            return "stabilityai/sdxl-turbo", []
+        _log_line(slug, "scelta_gpu", "⚡ scelta: turbo (GPU se basta, altrimenti CPU)")
+        return "stabilityai/sdxl-turbo", []
+    # GPU presente ma occupata da qualcosa di non identificabile e senza spazio:
+    # comportamento vecchio (turbo, la scelta del dispositivo la fa lo script)
+    return "stabilityai/sdxl-turbo", []
+
+_gen_logs = {}  # slug -> [ {ts, state, msg}, ... ]
+
+def _log_line(slug, state, msg, **extra):
+    arr = _gen_logs.setdefault(slug, [])
+    arr.append({"ts": time.time(), "state": state, "msg": msg})
+    if len(arr) > 60: arr.pop(0)
+    set_status(slug, state=state, msg=msg, logs=arr[-30:], **extra)
+
+def _archivio_doc(citta, slug):
+    """il doc di lavoro se leggibile, altrimenti l'archivio della citta'."""
+    d = dpath(slug)
+    try:
+        return json_load_rob(f"{d}/sceneggiatura.json")
+    except Exception:
+        arch = json_load_rob(f"{citta_lib.BASE}/{citta_lib.REG[citta]['archivio']}")
+        if slug not in arch:
+            return None
+        doc = arch[slug]
+        json_dump_atomic(doc, f"{d}/sceneggiatura.json")
+        return doc
+
+def genera_tutto(slug, tutto=False, solo=None):
+    """Pipeline completa per lo studio.
+    tutto=False → idempotente (salta le fasi già fatte).
+    tutto=True  → 'rifai tutto': rigenera le immagini da zero anche se già
+                  presenti (backup in images/history/), voce, musica e reel.
+    solo=None          → pipeline completa
+    solo='immagini'    → solo rigenera immagini (backup history), poi voce+musica+reel
+    solo='voce'        → solo voce + musica + reel (immagini esistenti non toccate)
+    solo='musica'      → solo musica + reel (voce e immagini esistenti non toccate)
+    solo='testi'       → rigenera testi con LLM, poi voce+musica+reel
+    """
+    with _gen_lock:
+        try:
+            d = dpath(slug)
+            citta = slug_citta(slug)
+            doc = _archivio_doc(citta, slug)
+            if doc is None:
+                set_status(slug, state="errore", msg="manca la sceneggiatura (e l'archivio non ha questo slug)")
+                return
+            n_tot = len(doc["tavole"])
+            _log_line(slug, "avvio", f"pipeline avviata{' (RIFAI TUTTO)' if tutto else ''}: {n_tot} tavole da valutare")
+            # TESTO ANCORA DA SCRIVERE? (scheletro 'TODO'): prima la scrittura
+            # LLM, poi le immagini. Le immagini si fanno SEMPRE sul testo
+            # definitivo: niente tavole disegnate da un 'TODO overlay'.
+            testo_da_scrivere = any(
+                not str(t.get("overlay") or "").strip()
+                or str(t.get("overlay") or "").strip().upper().startswith("TODO")
+                for t in doc["tavole"])
+            if testo_da_scrivere:
+                _log_line(slug, "scrittura", "⚠ i testi sono ancora uno scheletro (TODO): scrivo prima la sceneggiatura con l'LLM, poi farò le immagini sul testo definitivo")
+            vram = _free_vram_mb()
+            # il motore della fase immagini NON si sceglie piu' qui: lo decide
+            # _scelta_motore_gpu() (capace su GPU di default; popup se la GPU
+            # e' occupata da processi esterni). Variabili di riserva per i log
+            # delle fasi precedenti alla generazione.
+            model = "(si sceglie prima della generazione)"
+            da_fare = [n for n in range(1, n_tot + 1)
+                       if not os.path.exists(f"{d}/images/tavola_{n:02d}.png")]
+            # --- fase testi: scrittura/riscrittura con LLM (obbligatoria se
+            #     il testo è TODO, oppure esplicita con solo='testi') ---
+            if solo == 'testi' or testo_da_scrivere:
+                pid = None
+                try:
+                    citta = slug_citta(slug)
+                    storia = citta_lib.archivio(citta).get(slug, {})
+                    titolo = storia.get("titolo", slug.replace("_", " "))
+                    pid = storia.get("pid") or storia.get("wiki_pid")
+                except Exception:
+                    titolo = slug.replace("_", " ")
+                _log_line(slug, "scrittura", f"rifacimento testi con LLM: {titolo}")
+                _log_line(slug, "scrittura", f"✍️ modello scrittore: {scrittore_storie.MODEL} (ollama, CPU)")
+                set_status(slug, state="scrittura", msg="lo scrittore locale sta riscrivendo i testi (2-5 min)...")
+                try:
+                    out = scrittore_storie.scrivi(citta, titolo, pid=pid)
+                    arch = citta_lib.archivio(citta)
+                    arch[slug] = out
+                    json_dump_atomic(arch, f"{citta_lib.BASE}/{citta_lib.REG[citta]['archivio']}")
+                    json_dump_atomic(out, f"{d}/sceneggiatura.json")
+                    subprocess.run([PY, f"{BASE}/cover.py", "--slug", slug, "--citta", citta],
+                                   capture_output=True)
+                    doc = out  # aggiorna il doc locale
+                    n_tot = len(doc["tavole"])
+                    _log_line(slug, "scrittura", f"✓ testi riscritti ({n_tot} tavole) — ora immagini, voce, musica, reel")
+                    da_fare = list(range(1, n_tot + 1))  # rigenera anche le immagini
+                except Exception as e:
+                    _log_line(slug, "errore", f"scrittura fallita: {e}")
+                    set_status(slug, state="errore", msg=f"scrittura fallita: {e}")
+                    return
+            if solo == 'immagini':
+                # backup history poi rigenera tutte
+                import time as _t
+                for n in range(1, n_tot + 1):
+                    src = f"{d}/images/tavola_{n:02d}.png"
+                    if os.path.exists(src):
+                        hdir = f"{d}/images/history"
+                        os.makedirs(hdir, exist_ok=True)
+                        shutil.copy2(src, f"{hdir}/tavola_{n:02d}_{_t.strftime('%Y%m%d_%H%M%S')}.png")
+                        os.remove(src)
+                da_fare = list(range(1, n_tot + 1))
+                _log_line(slug, "generazione", f"♻️ rifacimento immagini: {len(da_fare)} tavole — modello {model}")
+            elif tutto:
+                # backup delle versioni correnti prima di rifarle
+                import time as _t
+                for n in da_fare or range(1, n_tot + 1):
+                    src = f"{d}/images/tavola_{n:02d}.png"
+                    if os.path.exists(src):
+                        hdir = f"{d}/images/history"
+                        os.makedirs(hdir, exist_ok=True)
+                        shutil.copy2(src, f"{hdir}/tavola_{n:02d}_{_t.strftime('%Y%m%d_%H%M%S')}.png")
+                        os.remove(src)
+                da_fare = [n for n in range(1, n_tot + 1)]
+                _log_line(slug, "generazione", f"♻️ rifacimento completo: {len(da_fare)} immagini — modello {model}")
+            elif not da_fare:
+                _log_line(slug, "skip", "tutte le immagini gia' presenti")
+            else:
+                _log_line(slug, "generazione", f"parto con {len(da_fare)} immagini — modello {model} (~45s ciascuna su CPU)")
+            if solo != 'voce' and da_fare:
+                # BATCH: una sola chiamata per tutte le tavole, cosi' il modello
+                # viene caricato UNA volta sola. La scelta del motore (capace su
+                # GPU / popup se la GPU e' occupata) avviene qui, subito prima.
+                model, extra = _scelta_motore_gpu(slug, len(da_fare))
+                if model == "capable":
+                    per_img = 60    # ~28 step su GPU: ~40-60s a tavola
+                else:
+                    per_img = 60 if _free_vram_mb() >= 4500 else 270
+                    model = "SDXL-Turbo"
+                eta_min = len(da_fare) * per_img // 60 + 3
+                _log_line(slug, "generazione",
+                          f"{len(da_fare)} tavole in coda — {model} (look 300/graphic-novel), "
+                          f"~{eta_min} min totali", gen_i=0, gen_tot=len(da_fare))
+                # TUTTO l'output del worker va su <storia>/generazione.log:
+                # prima si tenevano solo le ultime 6 righe e i traceback veri
+                # (es. errori dtype CUDA) erano persi del tutto.
+                gen_log = f"{d}/generazione.log"
+                from collections import deque
+
+                def _batch_immagini(tavole):
+                    tail = deque(maxlen=6)
+                    with open(gen_log, "a", encoding="utf-8") as lf:
+                        lf.write(f"\n=== {time.strftime('%d/%m %H:%M:%S')} batch: "
+                                 f"{len(tavole)} tavole {tavole} ===\n")
+                        lf.flush()
+                        proc = subprocess.Popen([PY, f"{BASE}/generate_images.py", "--storia", slug,
+                                                 "--model", model, *extra,
+                                                 "--tavola", *[str(n) for n in tavole]],
+                                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                                text=True, cwd=BASE)
+                        for line in proc.stdout:
+                            line = line.rstrip("\n")
+                            lf.write(line + "\n"); lf.flush()
+                            s = line.strip()
+                            tail.append(s)
+                            if s.startswith("PROGRESSI|"):
+                                _, di, tot, n = s.split("|")
+                                _log_line(slug, "generazione", f"✓ tavola {n} completata ({di}/{tot})",
+                                          gen_i=int(di), gen_tot=int(tot))
+                            elif s.startswith("FALLITE|"):
+                                _, k, lista = s.split("|")
+                                _log_line(slug, "errore",
+                                          f"⚠ {k} tavole fallite ({lista}): dettagli in generazione.log")
+                            elif s.startswith("Carico") or "ERRORE" in s:
+                                _log_line(slug, "generazione", s[:160])
+                        rc = proc.wait()
+                    return rc, tail
+
+                rc, tail = _batch_immagini(da_fare)
+                missing = [n for n in da_fare
+                           if not os.path.exists(f"{d}/images/tavola_{n:02d}.png")]
+                if missing:
+                    # retry automatico in PROCESSO NUOVO: contesto CUDA pulito.
+                    # La majority degli errori di generatione (dtype/OOM strani)
+                    # arriva da conflitti con il modello del chat riavviato a meta'.
+                    _log_line(slug, "generazione",
+                              f"♻️ {len(missing)} tavole mancanti ({missing}): "
+                              f"ritento in processo nuovo (contesto GPU pulito)...")
+                    set_status(slug, state="generazione",
+                               msg=f"ritento {len(missing)} tavole fallite in processo nuovo...")
+                    rc, tail = _batch_immagini(missing)
+                    missing = [n for n in da_fare
+                               if not os.path.exists(f"{d}/images/tavola_{n:02d}.png")]
+                if rc != 0 or missing:
+                    err = " | ".join(tail)[-300:]
+                    _log_line(slug, "errore", f"generazione fallita (mancano: {missing}) — {err} — traceback completo in generazione.log")
+                    set_status(slug, state="errore",
+                               msg=f"generazione fallita (mancano tavole: {missing}) — {err} — dettagli in generazione.log")
+                    return
+                _log_line(slug, "generazione", f"✓ tutte le {len(da_fare)} immagini pronte")
+
+            # --- fase musica ---
+            if solo != 'voce':
+                _log_line(slug, "musica", "immagini pronte — passo a sintesi musica")
+                set_status(slug, state="musica", msg="sintesi musica...")
+                musica_ok = True
+                if (tutto or solo == 'musica') and os.path.exists(f"{d}/musica.wav"):
+                    os.remove(f"{d}/musica.wav")
+                if not os.path.exists(f"{d}/musica.wav"):
+                    rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
+                                        capture_output=True, text=True, cwd=BASE)
+                    if rm.returncode != 0 or not os.path.exists(f"{d}/musica.wav"):
+                        musica_ok = False
+                        print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}",
+                              flush=True)
+                        set_status(slug, state="musica",
+                                   msg="⚠ sintesi musica fallita — continuo senza musica")
+
+            # --- fase voce ---
+            _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
+            set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
+            r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug],
+                               capture_output=True, text=True, cwd=BASE)
+            if r.returncode != 0:
+                set_status(slug, state="errore", msg="voce fallita: " + (r.stderr or r.stdout)[-300:])
+                return
+
+            # --- fase montaggio ---
+            _log_line(slug, "montaggio", "voce pronta — montaggio reel IG + TikTok + carousel")
+            set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok + carousel...")
+            r = subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
+                               capture_output=True, text=True, cwd=BASE)
+            if r.returncode != 0:
+                set_status(slug, state="errore", msg="montaggio fallito: " + (r.stderr or r.stdout)[-300:])
+                return
+            _log_line(slug, "fatto", "✓ tutto completato — reel IG + TikTok pronti")
+            set_status(slug, state="fatto", msg="reel IG + TikTok pronti")
+        except Exception as e:
+            _log_line(slug, "errore", str(e)[:300])
+            set_status(slug, state="errore", msg=str(e)[:300])
+
+@app.post("/api/genera")
+def genera_start():
+    b = request.json or {}
+    slug = b["slug"]
+    if slug not in SLUGS:
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    _gen_logs.pop(slug, None)
+    threading.Thread(target=genera_tutto, args=(slug, bool(b.get("tutto")), b.get("solo")), daemon=True).start()
+    return jsonify({"ok": True})
+
+@app.post("/api/gpu_choice")
+def gpu_choice():
+    """risposta al popup 'GPU occupata': 'svuota' (capace) oppure 'turbo'."""
+    b = request.json or {}
+    slug = b.get("slug") or ""
+    choice = b.get("choice") or ""
+    if slug not in SLUGS or choice not in ("svuota", "turbo"):
+        return jsonify({"ok": False, "msg": "richiesta non valida"}), 400
+    if slug not in _gpu_choice_ev:
+        return jsonify({"ok": False, "msg": "nessuna scelta in attesa per questa storia"}), 409
+    _gpu_choice_res[slug] = choice
+    _gpu_choice_ev[slug].set()
+    return jsonify({"ok": True})
+
+@app.get("/api/sys")
+def sysinfo():
+    """Monitor di sistema: CPU, RAM, SWAP, disco, VRAM."""
+    import psutil
+    m = psutil.virtual_memory(); sw = psutil.swap_memory()
+    d = shutil.disk_usage(BASE)
+    cpu = psutil.cpu_percent(interval=None)
+    gpu = None
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,memory.used,memory.total,memory.free,utilization.gpu",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=5)
+        if out.returncode == 0 and out.stdout.strip():
+            nome, used, tot, free, util = [x.strip() for x in out.stdout.strip().split(",")]
+            gpu = {"nome": nome, "used": int(used), "total": int(tot),
+                   "free": int(free), "util": int(util)}
+    except Exception:
+        pass
+    return jsonify({
+        "cpu": round(cpu, 1),
+        "ram": {"used": m.used, "total": m.total},
+        "swap": {"used": sw.used, "total": sw.total},
+        "disk": {"used": d.used, "total": d.total},
+        "gpu": gpu,
+    })
+
+@app.get("/api/status/<slug>")
+def status(slug):
+    p = status_path(slug)
+    if os.path.exists(p):
+        return jsonify(json.load(open(p)))
+    return jsonify({"state": "", "msg": ""})
+
+@app.get("/api/wf/<slug>")
+def workflow(slug):
+    """Checklist del workflow in stile Salesforce: a che punto e' la storia.
+    Passo passo: Testo -> Immagini -> Voce -> Musica -> Reel."""
+    if slug not in SLUGS:
+        abort(404)
+    d = dpath(slug)
+    try:
+        doc = json_load_rob(f"{d}/sceneggiatura.json") or {"tavole": []}
+    except Exception:
+        doc = {"tavole": []}
+    tav = doc.get("tavole", [])
+    n = len(tav)
+    def _scritto(o):
+        s = str(o or "").strip()
+        return bool(s) and not s.upper().startswith("TODO")
+    testi = sum(1 for t in tav if _scritto(t.get("overlay")))
+    img = sum(1 for t in tav if os.path.exists(f"{d}/images/tavola_{int(t['n']):02d}.png"))
+    st = {}
+    p = status_path(slug)
+    if os.path.exists(p):
+        try: st = json.load(open(p))
+        except Exception: pass
+    return jsonify({
+        "n": n, "testi": testi, "immagini": img,
+        "voce": os.path.exists(f"{d}/voce.wav"),
+        "musica": os.path.exists(f"{d}/musica.wav"),
+        "video": os.path.exists(f"{d}/reel_{slug}.mp4"),
+        "video_tt": os.path.exists(f"{d}/reel_{slug}_TikTok.mp4"),
+        "stato": st.get("state", ""),
+        "gen_i": st.get("gen_i", 0), "gen_tot": st.get("gen_tot", 0),
+    })
+
+PAGE = open(f"{BASE}/studio.html", encoding="utf-8").read()
+
+if __name__ == "__main__":
+    _reset_stati_morti()
+    print(f"Studio v{VERSION} (build {BUILD}): http://localhost:8777", flush=True)
+    app.run(host="0.0.0.0", port=8777, threaded=True)

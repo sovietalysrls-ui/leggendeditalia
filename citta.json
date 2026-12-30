@@ -1,0 +1,20 @@
+{
+  "milano": {
+    "nome": "Milano",
+    "titolo_sito": "MILANO · STORIE, RACCONTI E LEGGENDE",
+    "apribile": "Storie, racconti e leggende di Milano",
+    "archivio": "archivio_storie/milano.json"
+  },
+  "bergamo": {
+    "nome": "Bergamo",
+    "titolo_sito": "BERGAMO · STORIE, RACCONTI E LEGGENDE",
+    "apribile": "Storie, racconti e leggende di Bergamo",
+    "archivio": "archivio_storie/bergamo.json"
+  },
+  "roma": {
+    "nome": "Roma",
+    "titolo_sito": "ROMA · STORIE, RACCONTI E LEGGENDE",
+    "apribile": "Storie, racconti e leggende di Roma",
+    "archivio": "archivio_storie/roma.json"
+  }
+}

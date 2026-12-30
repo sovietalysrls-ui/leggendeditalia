@@ -1,0 +1,219 @@
+{
+ "sante_pollastri": {
+  "titolo": "Il Bandito e il Campione",
+  "caption": "Un amico diventa campione, l'altro nemico pubblico numero uno. La leggenda di Sante Pollastri e Costante Girardengo è un intreccio di polvere, gloria e anarchia. 🚲 Banditismo e ciclismo si incontrano in una storia che ha fatto la storia. Seguimi per la prossima leggenda di Bergamo 🕵️‍♂️📜",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Due destini\nUno la gloria\nL'altro il crimine",
+    "prompt": "Silhouette of two young men walking on a dusty road towards the horizon, vast landscape, low angle shot.",
+    "umore": "mistero",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Sante Pollastri\nL'anarchico\nIl nemico pubblico",
+    "prompt": "A shadowy figure sitting alone in a dim tavern, smoke swirling in the air, close up on hands.",
+    "umore": "cupo",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Per sopravvivere\nRubava carbone\nPer il freddo",
+    "prompt": "Dark piles of coal in a dimly lit cellar, single light source from above, cinematic atmosphere.",
+    "umore": "cupo",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Una vita di\nRapine e sangue\nContro l'ordine",
+    "prompt": "A heavy leather bag filled with gold coins on a wooden table, dark moody lighting.",
+    "umore": "caos",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "Cinque Carabinieri\nCaduti nella\nsua scia",
+    "prompt": "A lonely misty road at dawn, abandoned police hat on the ground, cinematic wide shot.",
+    "umore": "suspense",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Famoso in tutto\nIl mondo\nL'uomo ricercato",
+    "prompt": "Old newspaper clippings scattered on a dark desk, silhouette of a man passing by a window.",
+    "umore": "mistero",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "Catturato a Parigi\nNella metropolitana\nIl tradimento finale",
+    "prompt": "Dark subway tunnel with dim flickering lights, silhouette of a man being approached by shadows.",
+    "umore": "suspense",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "L'amico di sempre\nCostante Girardengo\nIl campione del ciclismo",
+    "prompt": "A vintage bicycle leaning against a stone wall in the distance, sunlight filtering through trees.",
+    "umore": "epico",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Un legame spezzato\nDalla testimonianza\nIn tribunale",
+    "prompt": "A heavy wooden courtroom door, dramatic shadows stretching across the floor.",
+    "umore": "sospeso",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "32 anni di detenzione\nSull'isola di Santo Stefano",
+    "prompt": "A view of a desolate island surrounded by dark sea waves, high angle shot.",
+    "umore": "cupo",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "Poi la grazia\nE il ritorno\nA vendere fiori",
+    "prompt": "A small basket of colorful flowers on a wooden stall, soft morning light, cinematic bokeh.",
+    "umore": "rivelazione",
+    "epoca": "twentieth century AD, modern era"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "Vuoi altre\nLeggende vere?\nSeguimi ora",
+    "prompt": "A silhouette of a person walking into the fog, mysterious and cinematic atmosphere.",
+    "umore": "finale",
+    "epoca": "twentieth century AD, modern era"
+   }
+  ]
+ },
+ "celestino_colleoni": {
+  "titolo": "L'archivista di Bergamo: Frate Celestino",
+  "caption": "Un nobile che scelse il silenzio dei cappuccini per scrivere la verità e le leggende di Bergamo. La storia di Celestino Colleoni, l'uomo che ha racchiuso i segreti della città tra le pagine di una Historia quadripartita. 📜⛪️ Seguimi per la prossima leggenda di Bergamo.",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Un nobile del casato Martinengo rinunciò ai privilegi per la tonaca",
+    "prompt": "A man in his thirties, a nobleman with fine clothes, transitioning to a simple monk habit, sitting in a dark study, medium shot.",
+    "soggetto": "a nobleman man in his thirties becoming a monk",
+    "umore": "mistero",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Celestino Colleoni nacque nel 1568 tra le mura di un conteggio",
+    "prompt": "A man in his thirties looking at an old family crest of the Martinengo family, dim candlelight, medium shot.",
+    "soggetto": "a man looking at a noble crest",
+    "umore": "maestoso",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Si trasferì a Bergamo per entrare nel convento dei frati Cappuccini",
+    "prompt": "A man in his twenties wearing a brown Franciscan friar habit, walking into a stone monastery entrance, medium shot.",
+    "soggetto": "a monk man walking into a convent",
+    "umore": "sospeso",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Divenne un celebre predicatore prima di diventare uno storico",
+    "prompt": "A man in his forties speaking to a small group of people in a stone church, holding a manuscript, medium shot.",
+    "soggetto": "a monk man preaching to people",
+    "umore": "epico",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "Raccoglieva documenti e leggende popolari sulla terra orobica",
+    "prompt": "A man in his fifties studying old parchments and handwritten documents on a wooden desk, medium shot.",
+    "soggetto": "a monk man studying old documents",
+    "umore": "mistero",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Scrisse la Historia quadripartita di Bergamo et suo territorio",
+    "prompt": "A man in his fifties writing intensely with a quill on large parchment volumes, medium shot.",
+    "soggetto": "a monk man writing a large book",
+    "umore": "maestoso",
+    "epoca": "sixteenth century AD, renaissance period"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "I primi due volumi videro la luce tra il 1617 e il 1618",
+    "prompt": "Two large leather-bound books lying on a heavy wooden table, candlelight, medium shot.",
+    "soggetto": "two old printed books",
+    "umore": "rivelazione",
+    "epoca": "seventeenth century AD, baroque period"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "Ricostruì la storia della città dalla fondazione fino al Seicento",
+    "prompt": "A man in his sixties pointing at an old map of Bergamo territory on a wall, medium shot.",
+    "soggetto": "a monk man pointing at a map",
+    "umore": "epico",
+    "epoca": "seventeenth century AD, baroque period"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Raccontò l'evoluzione della diocesi e la vita dei suoi santi",
+    "prompt": "A man in his sixties reading a book about Saint Fermo and Saint Rusticus, candlelit atmosphere, medium shot.",
+    "soggetto": "a monk man reading about saints",
+    "umore": "mistero",
+    "epoca": "seventeenth century AD, baroque period"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "Fu criticato per aver mescolato fatti con trame fantasiose",
+    "prompt": "Two men in their fifties, scholars, whispering and looking critically at a manuscript, medium shot.",
+    "soggetto": "two men in their fifties criticizing a book",
+    "umore": "cupo",
+    "epoca": "seventeenth century AD, baroque period"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "Morì nel marzo del 1635 dopo una lunga malattia",
+    "prompt": "An elderly man in his late sixties lying in a simple monk's bed, pale face, dim light, medium shot.",
+    "soggetto": "an elderly monk man in bed",
+    "umore": "finale",
+    "epoca": "seventeenth century AD, baroque period"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "I suoi manoscritti rimasti sono uno spaccato sulla vita del tempo",
+    "prompt": "A view of the ancient city of Bergamo under a dramatic sky, cinematic wide shot.",
+    "soggetto": "the city of Bergamo",
+    "umore": "maestoso",
+    "epoca": "seventeenth century AD, baroque period"
+   }
+  ],
+  "fonte": "wikipedia"
+ }
+}
