@@ -198,7 +198,8 @@ def estrai_epoca(testo):
 # ma qui funzionano come token positivi di stile; con SDXL diventeranno negativi veri).
 NEG = ("deformed, extra limbs, extra arms, extra legs, duplicate eyes, two faces, "
        "fused bodies, multiple heads, floating person, flying figure, glitch, watermark, text, "
-       "duplicate characters, extra people, twins, cloned figures, crowd of identical figures")
+       "duplicate characters, extra people, twins, cloned figures, crowd of identical figures, "
+       "white border, picture frame, margins")
 FIGURE_RE = re.compile(r"\b(man|men|woman|women|figure|knight|monk|crowd|people|portrait|face|hand|arm|priest|duke|leonardo|soldier|saint|silhouette|florist|baker|merchant|fisherman|blacksmith|beggar|mother|father|child|children|wife|husband|ghost|body|corpse|skull)s?\b", re.I)
 SEED = 20261229
 
@@ -457,7 +458,7 @@ def main():
         img = img.convert("RGB")
         # look finale (grana+vignettatura) incorporate nell'immagine stessa:
         # le tavole rigenerate poi avranno lo STESSO filtro delle batch
-        img = look_mod.film_grade(img)
+        img = look_mod.film_grade(look_mod.togli_bordi(img))
         img.save(out)
         sp = f"{os.path.dirname(out)}/.look_ok/{os.path.basename(out)}.txt"
         os.makedirs(os.path.dirname(sp), exist_ok=True)

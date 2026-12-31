@@ -26,6 +26,53 @@ def film_grade(img, grain=14, vignette=0.45):
     img = Image.composite(img, dark, Image.blend(mask, Image.new("L", (w, h), 255), vignette * 0.5))
     return img
 
+def togli_bordi(img, max_frac=0.07, soglia=215, max_std=30, salto=18, margine=4):
+    """Toglie le cornici bianche che il modello a volte disegna attorno alla tavola
+    (stile 'illustrazione': bordo bianco a sinistra/destra o tutto intorno).
+    Un lato ha una cornice solo se TUTTE e tre le cose sono vere:
+      1. dall'esterno verso l'interno ci sono righe intere quasi bianche e uniformi;
+      2. la fascia finisce presto (se arriva al limite e' un cielo o una nebbia, non una cornice);
+      3. dove finisce c'e' un salto netto verso l'immagine (un cielo sfuma, una cornice no).
+    Poi ritaglia e riporta l'immagine alla misura di prima, riempiendo senza deformare.
+    Se non c'e' cornice restituisce l'immagine identica. Deterministico: solo conti sui pixel."""
+    g = np.asarray(img.convert("L"), dtype=np.float32)
+    h, w = g.shape
+    nucleo = np.ones(15, dtype=np.float32) / 15.0
+
+    def liscia(v):
+        a = len(v) // 10               # ignoro gli angoli: li scurisce la vignettatura
+        return np.convolve(v[a:len(v) - a], nucleo, mode="valid")   # toglie la grana
+
+    def conta(linea, n):
+        k = 0
+        while k < n:
+            v = liscia(linea(k))
+            if v.mean() > soglia and v.std() < max_std:
+                k += 1
+            else:
+                break
+        if k == 0 or k >= n:
+            return 0                   # niente fascia, oppure fascia troppo larga = contenuto
+        fuori, dentro = liscia(linea(k - 1)), liscia(linea(min(k + 3, n + 3)))
+        return k if float(np.abs(fuori - dentro).mean()) > salto else 0
+
+    mx, my = int(w * max_frac), int(h * max_frac)
+    sx = conta(lambda i: g[:, i], mx)
+    dx = conta(lambda i: g[:, w - 1 - i], mx)
+    su = conta(lambda i: g[i, :], my)
+    giu = conta(lambda i: g[h - 1 - i, :], my)
+    if not (sx or dx or su or giu):
+        return img
+    # un po' di margine in piu' sul lato con cornice: il confine e' sfumato
+    box = (sx + (margine if sx else 0), su + (margine if su else 0),
+           w - dx - (margine if dx else 0), h - giu - (margine if giu else 0))
+    tagliata = img.crop(box)
+    tw, th = tagliata.size
+    scala = max(w / tw, h / th)
+    tagliata = tagliata.resize((int(tw * scala + 0.5), int(th * scala + 0.5)), Image.LANCZOS)
+    w2, h2 = tagliata.size
+    return tagliata.crop(((w2 - w) // 2, (h2 - h) // 2, (w2 - w) // 2 + w, (h2 - h) // 2 + h))
+
 def _stamp_path(img_path):
     return os.path.join(os.path.dirname(img_path), ".look_ok",
                         os.path.basename(img_path) + ".txt")

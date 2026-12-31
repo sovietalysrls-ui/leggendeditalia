@@ -175,7 +175,9 @@ def make_reel_frames(platform="ig"):
         paths.append(p)
     for t in tavole:
         src = Image.open(f"{FDIR}/tavola_{t['n']:02d}.png").convert("RGB")
-        img = fill_crop(src, 1080, 1920)  # look gia' incorporato, niente doppio grading
+        # immagini gia' fatte possono avere una cornice chiara disegnata dal modello:
+        # il carousel la tagliava (crop 8%), il reel no -> bordi bianchi a lato
+        img = fill_crop(look_mod.togli_bordi(src), 1080, 1920)  # look gia' incorporato, niente doppio grading
         img = scrim_bottom(img, alpha=cfg["scrim"], height_ratio=0.5)
         d = ImageDraw.Draw(img)
         max_w = 1080 - 2 * cfg["side"]

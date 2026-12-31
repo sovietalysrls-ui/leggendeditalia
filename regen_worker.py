@@ -91,7 +91,7 @@ except torch.cuda.OutOfMemoryError:
     raise
 # look finale (grana+vignettatura) incorporato: stesso filtro delle batch
 import look as look_mod
-img = look_mod.film_grade(img.convert("RGB"))
+img = look_mod.film_grade(look_mod.togli_bordi(img.convert("RGB")))
 img.save(out)
 sp = f"{os.path.dirname(out)}/.look_ok/{os.path.basename(out)}.txt"
 os.makedirs(os.path.dirname(sp), exist_ok=True)
