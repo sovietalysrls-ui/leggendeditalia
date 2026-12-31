@@ -11,6 +11,7 @@ from difflib import SequenceMatcher
 import db_storie
 
 UA = {"User-Agent": "MilanoIG-Studio/1.6 (suggerimenti locali; contatto: uso personale)"}
+import scrittore_storie
 API = "https://it.wikipedia.org/w/api.php"
 
 # query di ricerca, dalla piu'pecifica alla piu'generica
@@ -126,6 +127,8 @@ def cerca(citta, n=8):
                 continue
             if GENERICI.match(titolo) or EXCLUDI.search(titolo):
                 continue
+            if scrittore_storie.NON_STORIA.search(titolo):
+                continue   # campionati, stagioni sportive, elenchi: non sono storie
             estratto = (_strip(x.get("snippet", ""))
                         .replace("&quot;", '"').replace("&amp;", "&").strip())
             blob = (titolo + " " + estratto).lower()

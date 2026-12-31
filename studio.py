@@ -202,7 +202,9 @@ def home():
              .replace("__CITTA_TITOLO__", info.get("titolo_sito", slug.upper())) \
              .replace("__DATA__", json.dumps({"titolo": d["titolo"], "cards": cards, "n_tavole": len(cards), \
                                               "citta": citta, "apribile": info.get("apribile", ""),
-                                              "chiusura": citta_lib.chiusura(citta)})) \
+                                              "chiusura": citta_lib.chiusura(citta),
+                                              "fonte": d.get("fonte", ""), "fonte_titolo": d.get("fonte_titolo", ""),
+                                              "fonte_url": d.get("fonte_url", "")})) \
              .replace("__HASREEL__", "1" if os.path.exists(reel) else "0") \
              .replace("__REELURL__", f"/video/{slug}?t={int(time.time())}")
 
@@ -465,18 +467,21 @@ def api_storia_crea():
         out += f"\n[warn] sceneggiatura non copiata: {e}"
     # fonte Wikipedia: se il frontend non ha già un pid, lo cerco io dal titolo
     pid = b.get("pid")
+    _titolo_wiki = ""
     if not pid and r.returncode == 0 and slug_nuovo:
         try:
             pid, _titolo_wiki = scrittore_storie.cerca_pid(titolo)  # ritorna (pageid, titolo)
         except Exception:
             pid = None
+    elif pid:
+        _titolo_wiki = scrittore_storie.titolo_pagina(pid)
     # con la fonte: lo scrittore LLM compila tutta la storia da sé
     if r.returncode == 0 and slug_nuovo and pid:
         _refresh_slugs()
         threading.Thread(target=_scrivi_bg, args=(slug_nuovo, int(pid)),
                          daemon=True).start()
         scrittura = True
-        out += f"\n[wikipedia] fonte trovata (pid {pid}): scrittura automatica avviata con {scrittore_storie.MODEL}"
+        out += f"\n📚 Fonte Wikipedia: «{_titolo_wiki or pid}». Scrittura automatica avviata. Se la fonte è sbagliata: Interrompi."
     return jsonify({"ok": r.returncode == 0, "msg": out[-600:], "slug": slug_nuovo,
                     "scrittura": scrittura})
 

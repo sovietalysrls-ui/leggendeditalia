@@ -167,6 +167,7 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
 <header>
   <h1>__CITTA_TITOLO__</h1>
   <input id="titolo" style="width:280px;margin:0" title="Titolo (usato in copertina e voce)">
+  <span id="fonteRiga" style="font-size:13px;color:#9fb0c3;margin-left:14px"></span>
 </header>
 <main id="grid"></main>
 <div style="max-width:1280px;margin:0 auto;width:100%">
@@ -1204,6 +1205,13 @@ if (HASREEL) {
   }).catch(()=>{});
 }
 render();
+(function(){   // da dove viene la storia: sempre in vista, vicino al titolo
+  const el = document.getElementById('fonteRiga');
+  if (DATA.fonte_url) el.innerHTML = '📚 Fonte: Wikipedia, <a href="' + esc(DATA.fonte_url) + '" target="_blank" rel="noopener" style="color:#e1c882">«' + esc(DATA.fonte_titolo || 'apri la pagina') + '»</a>';
+  else if (DATA.fonte === 'conoscenza') { el.textContent = "⚠ Nessuna fonte trovata: scritta dalla memoria dell'AI. Controlla i fatti."; el.style.color = '#f2c94c'; }
+})();
+// se riscrivi il titolo a mano, la fonte del suggerimento scelto prima non vale più
+document.getElementById('ns_titolo').addEventListener('input', () => { __PID__ = null; });
 
 // ---------------- didascalie Instagram / TikTok ----------------
 let _capRegole = null, _capTimer = null, _capSalvato = {ig:'', tt:''};

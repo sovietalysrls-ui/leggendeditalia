@@ -9,6 +9,7 @@ Uso:
 
 Da studio:  POST /api/storia_scrivi {slug}
 """
+import unicodedata
 import http.client, json, os, re, socket, sys, threading, time, urllib.request, urllib.parse
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -106,6 +107,10 @@ Regole ferree:
     periodo in cui si e' svolta la storia. Mai "medioevo" per fatti del 900.
 12. L'ultima tavola chiude la storia e basta. NON scrivere inviti a seguire,
     a mettere like o a commentare: li aggiunge il programma in una schermata a parte.
+13. Il canale racconta STORIA, LEGGENDE, MISTERI e CRONACA DEL PASSATO. Mai sport,
+    campionati, classifiche, squadre, attualita', politica di oggi, dati su abitanti
+    o economia. Se la fonte e' la pagina di un paese o di una citta', racconta un
+    fatto storico o una leggenda che la pagina riporta, e ignora tutto il resto.
 """
 
 
@@ -145,18 +150,55 @@ def _get(url, params, timeout=25):
         return json.load(r)
 
 
+# pagine che non sono storie: campionati, stagioni sportive, elenchi, elezioni...
+NON_STORIA = re.compile(
+    r"(\b(19|20)\d\d\s*[-–/]\s*(19|20)?\d\d\b|\bserie [a-d]\b|\bcampionat|\bstagion[ei]\b|\bcoppa\b"
+    r"|\bgirone\b|\bclassific|\belezioni\b|\beccellenza\b|\bpromozione\b"
+    r"|^(elenco|lista|liste|episodi|discografia|filmografia|statistiche|categoria|portale)\b"
+    r"|\b(calcio|football club|associazione sportiva|unione sportiva|società sportiva|pallacanestro|pallavolo)\b)", re.I)
+
+
+def _norm_titolo(t):
+    t = unicodedata.normalize("NFD", re.sub(r"\s*\([^)]*\)", "", str(t)).lower())
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", "".join(c for c in t if not unicodedata.combining(c))).split())
+
+
+def scegli_pagina(titolo, risultati):
+    """Tra i risultati della ricerca Wikipedia sceglie la pagina giusta, o nessuna.
+    1) la pagina che si chiama come il titolo; 2) la prima che non sia un campionato,
+    una stagione sportiva o un elenco. Meglio nessuna fonte che una fonte sbagliata."""
+    buoni = [x for x in risultati if not re.search(r"\(disambigua\w*\)", x["title"], re.I)]
+    if not NON_STORIA.search(titolo):
+        buoni = [x for x in buoni if not NON_STORIA.search(x["title"])]
+    cercato = _norm_titolo(titolo)
+    for x in buoni:
+        if _norm_titolo(x["title"]) == cercato:
+            return x["pageid"], x["title"]
+    for x in buoni:
+        return x["pageid"], x["title"]
+    return None, None
+
+
 def cerca_pid(titolo):
     """trova il pageid Wikipedia del titolo (o None)."""
     try:
         r = _get(API, {"action": "query", "list": "search", "srsearch": titolo,
-                       "srlimit": 3, "format": "json"})
-        for x in r.get("query", {}).get("search", []):
-            t = x["title"]
-            if not re.search(r"\(disambigua\w*\)", t, re.I):
-                return x["pageid"], t
+                       "srlimit": 10, "format": "json"})
+        return scegli_pagina(titolo, r.get("query", {}).get("search", []))
     except Exception:
         pass
     return None, None
+
+
+def titolo_pagina(pid):
+    """il titolo della pagina Wikipedia con quel numero (o '')."""
+    try:
+        r = _get(API, {"action": "query", "pageids": pid, "format": "json"})
+        for p in r.get("query", {}).get("pages", {}).values():
+            return p.get("title", "")
+    except Exception:
+        pass
+    return ""
 
 
 def articolo(pid, maxc=6500):
@@ -471,11 +513,16 @@ def verifica_incrociata(d, citta, titolo, log=print):
 
 def scrivi(citta, titolo, keywords="", pid=None, log=print):
     """scrittura completa: fonte web + LLM locale. Restituisce il dict sceneggiatura."""
+    trovato = ""
     if not pid:
         pid, trovato = cerca_pid(titolo)
     art = ""
     if pid:
-        log(f"  scarico fonte Wikipedia (pid {pid})…")
+        trovato = trovato or titolo_pagina(pid)
+        log(f"  📚 fonte Wikipedia: «{trovato or '?'}» — https://it.wikipedia.org/?curid={pid}")
+        if trovato and NON_STORIA.search(trovato) and not NON_STORIA.search(titolo):
+            log(f"  ⚠ ATTENZIONE: la fonte «{trovato}» sembra una pagina di sport o un elenco, non una storia. "
+                f"Se non è quella che volevi: Interrompi, elimina la storia e ricreala.")
         art = articolo(pid)
     if len(art) < 300:
         log("  [warn] fonte Wikipedia troppo corta o assente: scrivo dalla conoscenza del modello")
@@ -522,6 +569,10 @@ def scrivi(citta, titolo, keywords="", pid=None, log=print):
         log(f"  [warn] verifica incrociata saltata: {e}")
     # l'invito a seguire non sta piu' nell'ultima tavola: ha una schermata sua
     togli_invito_dalla_tavola(d)
+    d["fonte"] = fonte
+    if fonte == "wikipedia":
+        d["fonte_titolo"] = trovato or ""
+        d["fonte_url"] = f"https://it.wikipedia.org/?curid={pid}"
     return d
 
 
