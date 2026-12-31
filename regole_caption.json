@@ -1,0 +1,23 @@
+{
+  "_cosa_e": "Regole delle piattaforme per le didascalie (caption). Quando Instagram o TikTok cambiano le regole si aggiorna SOLO questo file: il programma si adegua da solo.",
+  "verificate_il": "31/12/2026",
+  "hashtag_canale": "leggendeditalia",
+  "instagram": {
+    "nome": "Instagram",
+    "hashtag_massimi": 5,
+    "caratteri_massimi": 2200,
+    "caratteri_visibili": 125,
+    "frasi_corpo": "da 2 a 4 frasi, tra 250 e 550 caratteri in tutto",
+    "invito": "Di quale città vorresti sentire la prossima storia? Scrivilo nei commenti e seguici per non perderla.",
+    "note": "Da dicembre 2025 Instagram accetta al massimo 5 hashtag per post o reel. Prima del tasto 'altro' si leggono circa 125 caratteri: lì va il gancio con le parole che la gente cerca. Instagram legge il testo della didascalia per capire l'argomento."
+  },
+  "tiktok": {
+    "nome": "TikTok",
+    "hashtag_massimi": 5,
+    "caratteri_massimi": 2200,
+    "caratteri_visibili": 80,
+    "frasi_corpo": "1 o 2 frasi brevi, al massimo 200 caratteri in tutto",
+    "invito": "Seguici per la prossima storia. Quale città vuoi sentire? Scrivilo nei commenti.",
+    "note": "Da agosto 2025 TikTok accetta al massimo 5 hashtag per video. In anteprima si legge molto meno che su Instagram (circa 80 caratteri): gancio corto, parole chiave subito. Il limite di 2200 caratteri è quello sicuro anche per i programmi di pubblicazione."
+  }
+}

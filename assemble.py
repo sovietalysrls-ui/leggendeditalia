@@ -333,7 +333,13 @@ if __name__ == "__main__":
     old = f"{OUT}/reel_frames"
     if os.path.isdir(old):
         shutil.rmtree(old, ignore_errors=True)
-    with open(f"{OUT}/caption.txt", "w", encoding="utf-8") as f:
-        f.write(script["caption"])
-    print("Caption salvata in caption.txt")
+    # didascalie: un file per piattaforma. caption.txt resta (= quella di Instagram)
+    # per i programmi che lo leggevano gia'.
+    _ig = (script.get("caption_ig") or script.get("caption") or "").strip()
+    _tt = (script.get("caption_tt") or "").strip()
+    for _nome, _testo in (("caption.txt", _ig), ("caption_instagram.txt", _ig), ("caption_tiktok.txt", _tt)):
+        if _testo:
+            with open(f"{OUT}/{_nome}", "w", encoding="utf-8") as f:
+                f.write(_testo + "\n")
+    print("Didascalie salvate: caption_instagram.txt, caption_tiktok.txt")
     print("Export:", out_files["IG"], "|", out_files["TikTok"])

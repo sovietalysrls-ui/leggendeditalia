@@ -92,9 +92,8 @@ Regole ferree:
    niente smartphone nel 1200. La storia si svolga nel periodo reale.
 7. "umore": una parola (mistero, epico, cupo, horror, suspense, caos, rivelazione,
    sospeso, maestoso, finale).
-8. "caption": testo del post Instagram in italiano con 2-3 emoji, che racconti la
-   storia in breve e finisca con una call to action ("Seguimi per la prossima
-   leggenda di {citta}").
+8. "caption": UNA frase sola, senza emoji e senza hashtag, che dica di cosa parla
+   la storia (le didascalie vere per Instagram e TikTok si scrivono dopo, a parte).
 9. Resta FEDELE alla fonte: se l'articolo dice X, non inventare Y. Se un dettaglio
    non c'e', non citarlo.
 10. Niente errori grossolani: l'ERGASTOLO e' l'ergastolo a vita — non scrivere mai
@@ -321,7 +320,7 @@ def valida(d, citta, titolo):
     d["tavole"] = out
     d.setdefault("titolo", titolo)
     if not (d.get("caption") or "").strip():
-        d["caption"] = f"{titolo}. Seguimi per la prossima leggenda di {citta}."
+        d["caption"] = f"{titolo}."
     return d
 
 

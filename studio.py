@@ -5,6 +5,7 @@ import json, os, random, re, shutil, signal, subprocess, sys, threading, time
 from flask import Flask, request, jsonify, send_file, abort
 import citta_lib
 import pronuncia
+import caption as caption_mod
 import db_storie
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -365,6 +366,7 @@ def _scrivi_bg(slug, pid=None):
             json_dump_atomic(out, f"{dd}/sceneggiatura.json")
             subprocess.run([PY, f"{BASE}/cover.py", "--slug", slug, "--citta", citta],
                            capture_output=True)
+            _scrivi_didascalie(slug, log=lambda m, _s=slug: _log_line(_s, "scrittura", str(m)))
             _log_line(slug, "scrittura", f"✓ scrittura completata: {len(out['tavole'])} tavole — ora puoi generaLe le immagini sul testo definitivo")
             set_status(slug, state="pronto", msg=f"scrittura completata: {len(out['tavole'])} tavole")
         except scrittore_storie.Interrotto:
@@ -769,6 +771,8 @@ def genera_tutto(slug, tutto=False, solo=None):
                                    capture_output=True)
                     doc = out  # aggiorna il doc locale
                     n_tot = len(doc["tavole"])
+                    _scrivi_didascalie(slug, log=lambda m, _s=slug: _log_line(_s, "scrittura", str(m)))
+                    doc = json_load_rob(f"{d}/sceneggiatura.json")
                     _log_line(slug, "scrittura", f"✓ testi riscritti ({n_tot} tavole) — ora immagini, voce, musica, reel")
                     da_fare = list(range(1, n_tot + 1))  # rigenera anche le immagini
                 except Exception as e:
@@ -923,6 +927,14 @@ def genera_tutto(slug, tutto=False, solo=None):
 
             # --- fase montaggio ---
             _log_line(slug, "montaggio", "voce+musica pronte — montaggio reel IG + TikTok + carousel")
+            # storie nate prima della 2.8.18: le didascalie si scrivono qui, una volta sola
+            try:
+                if caption_mod.mancano(json_load_rob(f"{d}/sceneggiatura.json")):
+                    _scrivi_didascalie(slug, log=lambda m, _s=slug: _log_line(_s, "montaggio", str(m)))
+            except scrittore_storie.Interrotto:
+                raise
+            except Exception as e:
+                _log_line(slug, "montaggio", f"[warn] didascalie non scritte ({str(e)[:100]}): il montaggio continua")
             set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok + carousel...")
             r = _esegui([PY, f"{BASE}/assemble.py", "--slug", slug])
             if r.returncode != 0:
@@ -1077,6 +1089,108 @@ def status(slug):
         return jsonify(json.load(open(p)))
     except Exception:
         return jsonify({"state": "", "msg": ""})
+
+def _salva_didascalie(slug, campi):
+    """scrive le didascalie nella sceneggiatura, nell'archivio della citta' e nei file di testo."""
+    citta = slug_citta(slug)
+    d = dpath(slug)
+    p = f"{d}/sceneggiatura.json"
+    doc = json_load_rob(p)
+    doc.update(campi)
+    json_dump_atomic(doc, p)
+    try:
+        ap = f"{citta_lib.BASE}/{citta_lib.REG[citta]['archivio']}"
+        arch = json_load_rob(ap)
+        if slug in arch:
+            arch[slug].update(campi)
+            json_dump_atomic(arch, ap)
+    except Exception:
+        pass
+    ig, tt = (doc.get("caption_ig") or "").strip(), (doc.get("caption_tt") or "").strip()
+    for nome, testo in (("caption.txt", ig), ("caption_instagram.txt", ig), ("caption_tiktok.txt", tt)):
+        if testo:
+            with open(f"{d}/{nome}", "w", encoding="utf-8") as f:
+                f.write(testo + "\n")
+    return doc
+
+def _scrivi_didascalie(slug, log=None):
+    """le due didascalie (Instagram e TikTok): frasi dall'AI locale, regole a codice.
+    Non fa mai fallire il lavoro che la chiama: senza AI le scrive a regola fissa."""
+    log = log or (lambda m: None)
+    citta = slug_citta(slug)
+    nome = citta_lib.REG.get(citta, {}).get("nome", citta)
+    doc = json_load_rob(f"{dpath(slug)}/sceneggiatura.json")
+    log("📝 scrivo le didascalie per Instagram e TikTok…")
+    campi = caption_mod.scrivi(doc, nome, log=log,
+        chiedi_ai=lambda pr: scrittore_storie._ollama(pr, maxtok=900, ctx=8192, temp=0.6))
+    _salva_didascalie(slug, campi)
+    log(f"✓ didascalie pronte ({campi['caption_fonte']}): le trovi in fondo alla pagina")
+    return campi
+
+def _eta_regole(r):
+    """giorni passati dall'ultima verifica delle regole (data gg/mm/aaaa nel file)."""
+    try:
+        g, m, a = (int(x) for x in str(r.get("verificate_il", "")).split("/"))
+        import datetime
+        return (datetime.date.today() - datetime.date(a, m, g)).days
+    except Exception:
+        return None
+
+@app.get("/api/caption/<slug>")
+def caption_leggi(slug):
+    if not _slug_ok(slug):
+        abort(404)
+    try:
+        doc = json_load_rob(f"{dpath(slug)}/sceneggiatura.json")
+    except Exception:
+        doc = {}
+    r = caption_mod.regole()
+    ig, tt = doc.get("caption_ig") or "", doc.get("caption_tt") or ""
+    return jsonify({"ig": ig, "tt": tt, "fonte": doc.get("caption_fonte", ""),
+                    "guai_ig": caption_mod.controlla(ig, "instagram", r) if ig else [],
+                    "guai_tt": caption_mod.controlla(tt, "tiktok", r) if tt else [],
+                    "regole": r, "regole_giorni": _eta_regole(r)})
+
+@app.post("/api/caption/controlla")
+def caption_controlla():
+    b = request.json or {}
+    r = caption_mod.regole()
+    return jsonify({"guai_ig": caption_mod.controlla(b.get("ig", ""), "instagram", r),
+                    "guai_tt": caption_mod.controlla(b.get("tt", ""), "tiktok", r)})
+
+@app.post("/api/caption/salva")
+def caption_salva():
+    b = request.json or {}
+    slug = b.get("slug", "")
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    r = caption_mod.regole()
+    campi = {"caption_ig": str(b.get("ig", "")).strip(), "caption_tt": str(b.get("tt", "")).strip(),
+             "caption_fonte": "ritoccate a mano"}
+    _salva_didascalie(slug, campi)
+    return jsonify({"ok": True, "guai_ig": caption_mod.controlla(campi["caption_ig"], "instagram", r),
+                    "guai_tt": caption_mod.controlla(campi["caption_tt"], "tiktok", r)})
+
+@app.post("/api/caption/scrivi")
+def caption_scrivi():
+    """riscrive le due didascalie con l'AI locale. Aspetta la fine (1-4 minuti su CPU)."""
+    slug = (request.json or {}).get("slug", "")
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    if not _gen_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "msg": "c'è già un lavoro in corso: aspetta che finisca"}), 409
+    try:
+        _inizio_lavoro(slug)
+        campi = _scrivi_didascalie(slug)
+        return jsonify({"ok": True, "fonte": campi["caption_fonte"]})
+    except scrittore_storie.Interrotto:
+        return jsonify({"ok": False, "msg": "interrotto: le didascalie di prima restano"}), 200
+    except Exception as e:
+        return jsonify({"ok": False, "msg": str(e)[:200]}), 500
+    finally:
+        _lavoro["slug"] = ""
+        scrittore_storie.STOP.clear()
+        _gen_lock.release()
 
 def _sposta_invito(slug):
     """Prima di voce e montaggio: se l'ultima tavola ha ancora l'invito a seguire
