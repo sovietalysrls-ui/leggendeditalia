@@ -129,8 +129,12 @@ def build_prompt(t, tok, max_tokens=72):
     if subj:
         scene = subj if not scene else subj + ", " + scene
     epoca = epoca_breve(epoca_di(t))
+    luogo = (t.get("_luogo") or "").strip()
     frag = FIG_HEAD if fig else ", period accurate"
-    heads = [STYLE_SHORT + (", " + epoca if epoca else "") + frag,
+    dove_quando = ", ".join(x for x in (epoca, luogo) if x)
+    # se i token non bastano si perde prima l'epoca, poi il luogo, poi il frammento figura
+    heads = [STYLE_SHORT + (", " + dove_quando if dove_quando else "") + frag,
+             STYLE_SHORT + (", " + luogo if luogo else "") + frag,
              STYLE_SHORT + frag,
              STYLE_SHORT]
     p, n = "", 0
@@ -194,14 +198,32 @@ def estrai_epoca(testo):
 
 
 
-# Anti-artefatti universali: ogni prompt, sempre (SD-turbo a cfg=0 ignora i negativi,
-# ma qui funzionano come token positivi di stile; con SDXL diventeranno negativi veri).
-NEG = ("deformed, extra limbs, extra arms, extra legs, duplicate eyes, two faces, "
-       "fused bodies, multiple heads, floating person, flying figure, glitch, watermark, text, "
-       "duplicate characters, extra people, twins, cloned figures, crowd of identical figures, "
-       "white border, picture frame, margins, "
-       "anime, manga, comic page, comic panels, multiple panels, collage, split screen, grid, "
-       "cartoon, close-up face, bishonen")
+# I DIVIETI (prompt negativo). ATTENZIONE: il modello ne legge solo i primi 77 "token"
+# (pezzi di parola), compreso MODERN_NEG che viene accodato: quello che sta oltre viene
+# IGNORATO in silenzio. Quindi lista corta, e le cose piu' importanti per prime:
+# stile sbagliato e luogo sbagliato, poi scritte e bordi, poi i difetti delle figure.
+NEG = ("anime, manga, comic panels, collage, cartoon, samurai, japanese, asian, "
+       "text, watermark, white border, frame, close-up face, "
+       "deformed, extra limbs, two faces, multiple heads, duplicate characters, twins, extra people")
+
+
+def conta_divieti(tok, log=print):
+    """dice quanti token occupano i divieti: se superano 75 la coda non viene letta."""
+    try:
+        n = len(tok(NEG + ", " + MODERN_NEG, add_special_tokens=False)["input_ids"])
+        log(f"divieti immagine: {n} token su 75" + ("" if n <= 75 else "  ⚠ TROPPI: gli ultimi vengono ignorati"))
+        return n
+    except Exception:
+        return 0
+
+
+def luogo_di(citta):
+    """«Brescia, Italy»: il luogo scritto nella richiesta dell'immagine. Senza, il modello
+    disegna il medioevo che conosce meglio (spesso quello giapponese)."""
+    nome = citta_lib.REG.get(citta, {}).get("nome") or str(citta).title()
+    return f"{nome}, Italy, european"
+
+
 FIGURE_RE = re.compile(r"\b(man|men|woman|women|figure|knight|monk|crowd|people|portrait|face|hand|arm|priest|duke|leonardo|soldier|saint|silhouette|florist|baker|merchant|fisherman|blacksmith|beggar|mother|father|child|children|wife|husband|ghost|body|corpse|skull|boy|girl|youth|young|old|elder|baby|infant|son|daughter|brother|sister|lover|bride|groom|widow|orphan|person|human|survivor|victim|prisoner|wounded|injured|scar|scarred|king|queen|prince|princess|emperor|lord|lady|noble|count|countess|bishop|pope|nun|friar|abbot|witch|sorcerer|bandit|thief|robber|murderer|killer|executioner|guard|judge|doctor|scholar|mathematician|scientist|painter|artist|poet|writer|peasant|farmer|worker|citizen|villager|pilgrim|traveler|hero|heroine|warrior|army|troops|cavalry|horseman|rider|general|captain|commander|mercenary|rebel|mob|family|couple|character|protagonist|he|she|him|her|his|eyes|head|hair|beard|mouth|wound)s?\b", re.I)
 SEED = 20261229
 
@@ -391,6 +413,7 @@ def main():
     tok = pipe.tokenizer
     if tok.vocab_size < 10000:
         raise SystemExit(f"ERRORE: tokenizer corrotto (vocab={tok.vocab_size})")
+    conta_divieti(tok)
     pipe = pipe.to(device)
     pipe.set_progress_bar_config(disable=True)
     g = torch.Generator(device="cuda" if device == "cuda" else "cpu").manual_seed(args.seed)
@@ -403,6 +426,7 @@ def main():
         os.makedirs(os.path.dirname(out), exist_ok=True)
         t0 = time.time()
         fig = bool(FIGURE_RE.search(t["prompt"] + " " + (t.get("soggetto") or "")))
+        t["_luogo"] = luogo_di(citta_lib.citta_di(slug))
         prompt = build_prompt(t, tok)
         # seed diverso per tavola: niente stesso rumore iniziale -> composizioni diverse
         g.manual_seed(args.seed + t["n"])

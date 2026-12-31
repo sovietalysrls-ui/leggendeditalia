@@ -65,11 +65,12 @@ pipe.set_progress_bar_config(disable=True)
 # Stessa identica logica del batch (build_prompt), col tokenizer della pipeline:
 # il vecchio CLIPTokenizer.from_pretrained(model) caricava un tokenizer VUOTO
 # (vocab=2) e il fit a 77 token azzerava la scena -> tavole tutte uguali.
-from generate_images import NEG, FIGURE_RE, MODERN_NEG, build_prompt
+from generate_images import NEG, FIGURE_RE, MODERN_NEG, build_prompt, luogo_di
 tok = pipe.tokenizer
 if tok.vocab_size < 10000:
     raise SystemExit(f"ERRORE: tokenizer corrotto (vocab={tok.vocab_size})")
 fig = bool(FIGURE_RE.search(t["prompt"] + " " + (t.get("soggetto") or "")))
+t["_luogo"] = luogo_di(_C)
 prompt = build_prompt(t, tok)
 # Capace: 28 step, guidance vera, negativi SEMPRE attivi (stessi valori del batch).
 # Turbo: 4 step; con cfg=0.0 i negativi vengono ignorati da diffusers: per le
