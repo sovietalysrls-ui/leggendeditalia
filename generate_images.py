@@ -240,7 +240,7 @@ NEG = ("deformed, extra limbs, extra arms, extra legs, duplicate eyes, two faces
        "fused bodies, multiple heads, floating person, flying figure, glitch, watermark, text, "
        "duplicate characters, extra people, twins, cloned figures, crowd of identical figures")
 import re
-FIGURE_RE = re.compile(r"man|figure|knight|monk|woman|crowd|people|portrait|face|hand|arm|priest|duke|leonardo|soldier|saint|silhouette|florist|baker|merchant|fisher|blacksmith|beggar|mother|father|child|wife|husband|ghost|dead|body|corpse|skull", re.I)
+FIGURE_RE = re.compile(r"\b(man|men|woman|women|figure|knight|monk|crowd|people|portrait|face|hand|arm|priest|duke|leonardo|soldier|saint|silhouette|florist|baker|merchant|fisherman|blacksmith|beggar|mother|father|child|children|wife|husband|ghost|body|corpse|skull)s?\b", re.I)
 SEED = 20261229
 
 def _proc_esterne_gpu():
@@ -295,17 +295,18 @@ def _svuota_da_esterni(timeout=90):
             break
     return pids
 
-def _genera_con_retry(pipe, prompt, g, kw, max_tentativi=3):
+def _genera_con_retry(pipe, prompt, g, kw, svuota_ok=False, max_tentativi=3):
     """Genera un'immagine; se arriva OOM e la GPU e' stata rioccupata da processi
     esterni, li elimina e ritenta (max 3 volte: il modello del chat puo' essere
-    riavviato dal suo supervisore e rioccupare la scheda piu' volte di fila)."""
+    riavviato dal suo supervisore e rioccupare la scheda piu' volte di fila).
+    svuota_ok=False (default): non tocca processi esterni, rilancia l'errore."""
     for _ in range(max_tentativi):
         try:
             return pipe(prompt, generator=g, **kw).images[0]
         except torch.cuda.OutOfMemoryError:
             est = _proc_esterne_gpu()
             torch.cuda.empty_cache()
-            if not est:
+            if not est or not svuota_ok:
                 raise
             uccisi = _svuota_da_esterni()
             print(f"[OOM] GPU rioccupata da {', '.join(n for _, _, n in est)} "
@@ -349,6 +350,8 @@ def main():
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--force", action="store_true", help="rigenera anche se esistono gia")
     ap.add_argument("--tavola", type=int, nargs="+", help="genera solo queste tavole (batch: modello caricato una sola volta)")
+    ap.add_argument("--svuota-ok", action="store_true",
+                    help="l'utente ha scelto 'svuota' nel popup: autorizza a chiudere i processi GPU esterni")
     args = ap.parse_args()
 
     jobs = []
@@ -437,7 +440,7 @@ def main():
             print(f"--- {slug} ---"); cur = slug
         os.makedirs(os.path.dirname(out), exist_ok=True)
         t0 = time.time()
-        fig = bool(FIGURE_RE.search(t["prompt"]))
+        fig = bool(FIGURE_RE.search(t["prompt"] + " " + (t.get("soggetto") or "")))
         prompt = build_prompt(t, tok)
         # seed diverso per tavola: niente stesso rumore iniziale -> composizioni diverse
         g.manual_seed(args.seed + t["n"])
@@ -460,17 +463,21 @@ def main():
         if device == "cuda" and _i > 1:
             est = _proc_esterne_gpu()
             if est:
-                uccisi = _svuota_da_esterni()
-                print(f"GPU rioccupata da {', '.join(n for _, _, n in est)} "
-                      f"(pids {uccisi}): eliminata per proteggere la generazione.", flush=True)
-                torch.cuda.empty_cache()
+                if args.svuota_ok:
+                    uccisi = _svuota_da_esterni()
+                    print(f"GPU rioccupata da {', '.join(n for _, _, n in est)} "
+                          f"(pids {uccisi}): eliminata per proteggere la generazione.", flush=True)
+                    torch.cuda.empty_cache()
+                else:
+                    print(f"⚠ GPU usata anche da {', '.join(n for _, _, n in est)}: "
+                          f"proseguo senza toccare nulla.", flush=True)
         # TOLLERANZA: un errore su UNA tavola non abortisce piu' le altre 11.
         # Si ritenta fino a 3 volte; dopo 2 fallimenti si ricarica il modello
         # da zero (contesto GPU pulito) prima dell'ultimo tentativo.
         img = None
         for tent in range(1, 4):
             try:
-                img = _genera_con_retry(pipe, prompt, g, kw)
+                img = _genera_con_retry(pipe, prompt, g, kw, svuota_ok=args.svuota_ok)
                 break
             except Exception as e:
                 _tb_log(out, f"tavola {t['n']}: tentativo {tent}/3 fallito ({type(e).__name__})")

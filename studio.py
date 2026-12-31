@@ -581,7 +581,7 @@ def _scelta_motore_gpu(slug, n_img):
             f = _svuota_gpu(CAPABLE_MB)
             if f >= CAPABLE_MB:
                 _log_line(slug, "generazione", f"✓ GPU svuotata ({f}MiB liberi): modello CAPACE su GPU")
-                return "capable", ["--device", "cuda"]
+                return "capable", ["--device", "cuda", "--svuota-ok"]
             _log_line(slug, "generazione", f"⚠ anche dopo la pulizia restano solo {f}MiB: turbo su CPU")
             return "stabilityai/sdxl-turbo", []
         _log_line(slug, "scelta_gpu", "⚡ scelta: turbo (GPU se basta, altrimenti CPU)")
@@ -736,9 +736,12 @@ def genera_tutto(slug, tutto=False, solo=None):
                         lf.write(f"\n=== {time.strftime('%d/%m %H:%M:%S')} batch: "
                                  f"{len(tavole)} tavole {tavole} ===\n")
                         lf.flush()
-                        proc = subprocess.Popen([PY, f"{BASE}/generate_images.py", "--storia", slug,
-                                                 "--model", model, *extra,
-                                                 "--tavola", *[str(n) for n in tavole]],
+                        cmd = [PY, f"{BASE}/generate_images.py", "--storia", slug,
+                               "--model", model, *extra,
+                               "--tavola", *[str(n) for n in tavole]]
+                        if tutto or solo == 'immagini':
+                            cmd += ["--seed", str(random.randint(1, 10**9))]
+                        proc = subprocess.Popen(cmd,
                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                                 text=True, cwd=BASE)
                         for line in proc.stdout:

@@ -57,7 +57,7 @@ if capable:
     dev = "cuda"
 else:
     # riserva: turbo (GPU se basta, altrimenti CPU). Mai sd-turbo.
-    if torch.cuda.is_available() and v >= NEED_MB:
+    if torch.cuda.is_available() and v >= 4500:
         model, dev, dtype = "stabilityai/sdxl-turbo", "cuda", torch.float16
         print(f"GPU libera ({v}MiB): SDXL-Turbo su GPU", flush=True)
     else:
@@ -72,7 +72,7 @@ from generate_images import NEG, FIGURE_RE, MODERN_NEG, build_prompt
 tok = pipe.tokenizer
 if tok.vocab_size < 10000:
     raise SystemExit(f"ERRORE: tokenizer corrotto (vocab={tok.vocab_size})")
-fig = bool(FIGURE_RE.search(t["prompt"]))
+fig = bool(FIGURE_RE.search(t["prompt"] + " " + (t.get("soggetto") or "")))
 prompt = build_prompt(t, tok)
 # Capace: 28 step, guidance vera, negativi SEMPRE attivi (stessi valori del batch).
 # Turbo: 4 step; con cfg=0.0 i negativi vengono ignorati da diffusers: per le
@@ -86,28 +86,14 @@ else:
     kw = dict(num_inference_steps=4,
                guidance_scale=(3.0 if fig else 0.0),
                negative_prompt=(NEG + ", " + MODERN_NEG) if fig else None,
-               width=1024, height=1280)
-# se il modello del chat ha rioccupato la GPU, la elimina: l'utente ha gia'
-# scelto di tenere la scheda libera per il modello capace
-from generate_images import _proc_esterne_gpu, _svuota_da_esterni
-if capable:
-    _est = _proc_esterne_gpu()
-    if _est:
-        _svuota_da_esterni()
-        print(f"GPU rioccupata da {', '.join(n for _, _, n in _est)}: eliminata.", flush=True)
-        torch.cuda.empty_cache()
+               width=832, height=1472)
 try:
     img = pipe(prompt, generator=g, **kw).images[0]
 except torch.cuda.OutOfMemoryError:
     torch.cuda.empty_cache()
-    if capable and _proc_esterne_gpu():
-        _svuota_da_esterni()
-        img = pipe(prompt, generator=g, **kw).images[0]
-    else:
-        raise
+    raise
 # look finale (grana+vignettatura) incorporato: stesso filtro delle batch
 import look as look_mod
-img.convert("RGB")
 img = look_mod.film_grade(img.convert("RGB"))
 img.save(out)
 sp = f"{os.path.dirname(out)}/.look_ok/{os.path.basename(out)}.txt"
