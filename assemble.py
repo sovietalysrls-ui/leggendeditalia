@@ -170,7 +170,8 @@ def make_reel_frames(platform="ig"):
     cover = f"{FDIR}/cover.png"
     if os.path.exists(cover):
         p = f"{fdir}/frame_00.png"
-        watermark(Image.open(cover).convert("RGB"), cfg).save(p)
+        # niente filigrana sulla copertina: il nome della citta' e' gia' scritto in grande
+        fill_crop(Image.open(cover).convert("RGB"), 1080, 1920).save(p)
         paths.append(p)
     for t in tavole:
         src = Image.open(f"{FDIR}/tavola_{t['n']:02d}.png").convert("RGB")

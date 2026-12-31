@@ -927,7 +927,7 @@ if (HASREEL) {
   pl.querySelector('video').src = REELURL;
   document.getElementById('dl').href = `/video/${slug}?p=ig`;
   // se non esiste ancora la versione TikTok, attenua il pulsante
-  fetch('/api/status/'+slug).then(r=>r.json()).then(s=>{
+  fetch('/api/wf/'+slug).then(r=>r.json()).then(s=>{
     if (s && !s.video_tt) document.getElementById('platTt').style.opacity = .25;
   }).catch(()=>{});
 }
