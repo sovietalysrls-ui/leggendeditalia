@@ -24,8 +24,68 @@ PIATTAFORME = ("instagram", "tiktok")
 CAMPO = {"instagram": "caption_ig", "tiktok": "caption_tt"}
 
 
+FILE_LOCALI = os.path.join(BASE, "regole_caption_locali.json")
+NUMERI = {"hashtag_massimi": (1, 30), "caratteri_massimi": (100, 10000), "caratteri_visibili": (20, 500)}
+
+
+def _numeri(r):
+    return {p: {k: int(r[p][k]) for k in NUMERI} for p in PIATTAFORME}
+
+
+def _data(s):
+    try:
+        g, m, a = (int(x) for x in str(s).split("/"))
+        return (a, m, g)
+    except Exception:
+        return (0, 0, 0)
+
+
 def regole():
-    return json.load(open(FILE_REGOLE, encoding="utf-8"))
+    """Le regole in vigore. Base: regole_caption.json (arriva con gli aggiornamenti).
+    Sopra: le correzioni fatte dalla pagina (regole_caption_locali.json, solo su questo PC).
+    Le correzioni valgono finche' il file base non cambia i suoi numeri: se un
+    aggiornamento porta numeri nuovi, vincono quelli nuovi."""
+    r = json.load(open(FILE_REGOLE, encoding="utf-8"))
+    r["origine"] = "base"
+    try:
+        loc = json.load(open(FILE_LOCALI, encoding="utf-8"))
+    except Exception:
+        return r
+    if loc.get("base") != _numeri(r):
+        r["origine"] = "base_nuova"          # il controllo mensile ha cambiato i numeri dopo le tue correzioni
+        r["locali_del"] = loc.get("verificate_il", "")
+        return r
+    for p in PIATTAFORME:
+        for k in NUMERI:
+            r[p][k] = int(loc[p][k])
+        if str(loc[p].get("invito") or "").strip():
+            r[p]["invito"] = loc[p]["invito"]
+    if _data(loc.get("verificate_il")) > _data(r.get("verificate_il")):
+        r["verificate_il"] = loc["verificate_il"]
+    r["origine"] = "locali"
+    return r
+
+
+def salva_locali(dati, oggi):
+    """salva le correzioni fatte dalla pagina. Ritorna (ok, messaggio)."""
+    base = json.load(open(FILE_REGOLE, encoding="utf-8"))
+    loc = {"verificate_il": oggi, "base": _numeri(base)}
+    for p in PIATTAFORME:
+        loc[p] = {}
+        for k, (minimo, massimo) in NUMERI.items():
+            try:
+                v = int(str((dati.get(p) or {}).get(k, "")).strip())
+            except ValueError:
+                return False, f"{base[p]['nome']}: «{k.replace('_', ' ')}» deve essere un numero"
+            if not minimo <= v <= massimo:
+                return False, f"{base[p]['nome']}: «{k.replace('_', ' ')}» deve stare tra {minimo} e {massimo}"
+            loc[p][k] = v
+        loc[p]["invito"] = senza_emoji((dati.get(p) or {}).get("invito") or "")[:300]
+    tmp = FILE_LOCALI + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(loc, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, FILE_LOCALI)
+    return True, "regole salvate"
 
 
 # ------------------------------------------------------------------ pulizia a regola fissa

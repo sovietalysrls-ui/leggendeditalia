@@ -118,6 +118,10 @@ textarea{min-height:64px} .voce{border-left:3px solid #8a6d2f}
 .capCol .cnt{font-size:12px;color:#9fb0c3;margin:6px 0}
 .capCol .guai{font-size:13px;margin:6px 0;min-height:18px} .capCol .guai.ok{color:#6fcf97} .capCol .guai.no{color:#f2c94c}
 #capSalva.evid{background:#b8860b;box-shadow:0 0 0 2px #f0c85a}
+#capRegole{margin-top:18px;padding-top:14px;border-top:1px solid #263140}
+#capRegole h3{margin:0 0 4px;font-size:15px} #capRegole table{border-collapse:collapse;margin:8px 0;font-size:13px}
+#capRegole td,#capRegole th{padding:4px 10px 4px 0;text-align:left;vertical-align:middle} #capRegole th{color:#9fb0c3;font-weight:500}
+#capRegole input[type=number]{width:90px;margin:0} #capRegole input[type=text]{width:100%;min-width:340px;margin:0}
 #capAvviso{font-size:13px;margin:10px 0 0;color:#f2c94c} #capEsito{font-size:13px;margin-left:8px}
 .platbtn{opacity:.5;transition:opacity .15s}
 .platbtn.on{opacity:1;outline:2px solid #c8aa5a}
@@ -193,6 +197,21 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
     <span id="capEsito"></span>
   </div>
   <div id="capAvviso"></div>
+  <div id="capRegole">
+    <h3>⚙️ Regole di Instagram e TikTok</h3>
+    <p class="sp" style="margin-bottom:4px">Sono i limiti che il programma fa rispettare. Se un giorno l'app ti rifiuta un hashtag o taglia il testo prima, cambia il numero qui e salva: vale da subito, per tutte le storie.
+    Una volta al mese le regole vengono ricontrollate e, se serve, arrivano aggiornate col solito comando di aggiornamento.</p>
+    <table>
+      <tr><th></th><th>Hashtag massimi<br><small>città e canale compresi</small></th><th>Caratteri massimi<br><small>di tutta la didascalia</small></th><th>Caratteri visibili<br><small>prima del tasto «altro»</small></th><th>Invito finale</th></tr>
+      <tr><td>📱 Instagram</td><td><input type="number" id="rg_instagram_hashtag_massimi"></td><td><input type="number" id="rg_instagram_caratteri_massimi"></td><td><input type="number" id="rg_instagram_caratteri_visibili"></td><td><input type="text" id="rg_instagram_invito"></td></tr>
+      <tr><td>🎵 TikTok</td><td><input type="number" id="rg_tiktok_hashtag_massimi"></td><td><input type="number" id="rg_tiktok_caratteri_massimi"></td><td><input type="number" id="rg_tiktok_caratteri_visibili"></td><td><input type="text" id="rg_tiktok_invito"></td></tr>
+    </table>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="sec" id="capRegSalva" onclick="salvaRegole()">💾 Salva le regole e segna «verificate oggi»</button>
+      <span id="capRegEsito" style="font-size:13px"></span>
+    </div>
+    <p class="sp" id="capRegNota" style="margin:8px 0 0"></p>
+  </div>
 </div>
 </div>
 <div id="lightbox" onclick="this.style.display='none'"><img></div>
@@ -1225,7 +1244,12 @@ async function caricaCap(){
   document.getElementById('capRegTt').textContent = r.regole.tiktok.note;
   capGuai('capGuaiIg', r.guai_ig, !r.ig); capGuai('capGuaiTt', r.guai_tt, !r.tt);
   document.getElementById('capRiscrivi').textContent = (r.ig || r.tt) ? "✍️ Falle riscrivere all'AI" : "✍️ Scrivi le didascalie con l'AI";
-  let av = `Regole di Instagram e TikTok verificate il ${r.regole.verificate_il} (file regole_caption.json).`;
+  for (const p of ['instagram', 'tiktok']) for (const k of CAP_CAMPI) document.getElementById(`rg_${p}_${k}`).value = r.regole[p][k];
+  document.getElementById('capRegNota').textContent =
+    r.regole.origine === 'locali' ? 'Stai usando numeri corretti da te su questo PC.' :
+    r.regole.origine === 'base_nuova' ? `⚠ Il controllo mensile ha portato regole nuove: valgono quelle. Le tue correzioni del ${r.regole.locali_del} sono superate.` :
+    'Stai usando le regole arrivate con il programma.';
+  let av = `Regole di Instagram e TikTok verificate il ${r.regole.verificate_il}.`;
   const el = document.getElementById('capAvviso');
   el.style.color = '#9fb0c3';
   if (r.regole_giorni !== null && r.regole_giorni > 90) { av = `⚠ Le regole sono state verificate ${r.regole_giorni} giorni fa (${r.regole.verificate_il}): conviene ricontrollare se Instagram o TikTok le hanno cambiate.`; el.style.color = '#f2c94c'; }
@@ -1233,6 +1257,20 @@ async function caricaCap(){
   if (!r.ig && !r.tt) av = "Questa storia non ha ancora le didascalie: premi il pulsante qui sopra, oppure verranno scritte da sole al prossimo montaggio. " + av;
   el.textContent = av;
   capConta();
+}
+const CAP_CAMPI = ['hashtag_massimi', 'caratteri_massimi', 'caratteri_visibili', 'invito'];
+async function salvaRegole(){
+  const es = document.getElementById('capRegEsito'), dati = {};
+  for (const p of ['instagram', 'tiktok']) { dati[p] = {}; for (const k of CAP_CAMPI) dati[p][k] = document.getElementById(`rg_${p}_${k}`).value; }
+  try {
+    const r = await (await fetch('/api/caption/regole', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dati)})).json();
+    if (!r.ok) { es.textContent = '❌ ' + r.msg; return; }
+    const ig = document.getElementById('capIg').value, tt = document.getElementById('capTt').value;
+    await caricaCap();                       // rilegge regole e data; i testi che stavi scrivendo restano
+    document.getElementById('capIg').value = ig; document.getElementById('capTt').value = tt;
+    capConta(); capControlla();
+    es.textContent = '✓ salvate: valgono da subito. Le didascalie già scritte non cambiano da sole: guardale o falle riscrivere.';
+  } catch(e) { es.textContent = '❌ il server non risponde: ' + e; }
 }
 async function salvaCap(){
   const es = document.getElementById('capEsito');

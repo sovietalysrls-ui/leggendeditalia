@@ -1151,6 +1151,12 @@ def caption_leggi(slug):
                     "guai_tt": caption_mod.controlla(tt, "tiktok", r) if tt else [],
                     "regole": r, "regole_giorni": _eta_regole(r)})
 
+@app.post("/api/caption/regole")
+def caption_regole_salva():
+    """le regole corrette dalla pagina: restano su questo PC, con la data di oggi."""
+    ok, msg = caption_mod.salva_locali(request.json or {}, time.strftime("%d/%m/%Y"))
+    return jsonify({"ok": ok, "msg": msg}), (200 if ok else 400)
+
 @app.post("/api/caption/controlla")
 def caption_controlla():
     b = request.json or {}
