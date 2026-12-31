@@ -2,7 +2,8 @@
 """Genera la traccia vocale italiana di ogni storia con Kokoro ufficiale (voce 'im_nicola').
 Uso: python voice.py [--slug slug ...]
 Scrive output/<slug>/voce.wav e durate_tavole.txt per il montaggio."""
-import argparse, json, os, re
+import argparse, hashlib, json, os, re
+import pronuncia
 import numpy as np
 import soundfile as sf
 
@@ -20,17 +21,17 @@ def engine():
         _pipe = p
     return _pipe
 
-def pulisci(testo):
-    """rendi il testo leggibile dal TTS: via emoji e simboli, punteggiatura semplice."""
-    t = testo.replace("\n", " ")
-    t = re.sub(r"[^\w\sàèéìòóù.,;:!?'\u2019-]", " ", t, flags=re.UNICODE)
-    t = re.sub(r"\s+", " ", t).strip()
-    return t
+VOCE = "im_nicola"
+
+# il testo per la voce passa dal dizionario delle pronunce (pronuncia.py): stesse
+# regole degli audiolibri. `pulisci` resta qui col suo nome per chi lo usava gia'.
+pulisci = pronuncia.pulisci
+testo_voce = pronuncia.testo_voce
 
 def parla(testo, out_wav, speed=1.0):
     """sintetizza con il pacchetto ufficiale kokoro e salva l'audio."""
     pipe = engine()
-    chunks = [np.asarray(a, dtype=np.float32) for _, _, a in pipe(testo, voice='im_nicola', speed=speed)]
+    chunks = [np.asarray(a, dtype=np.float32) for _, _, a in pipe(testo, voice=VOCE, speed=speed)]
     if not chunks:
         chunks = [np.zeros(24000, dtype=np.float32)]
     sf.write(out_wav, np.concatenate(chunks), 24000)
@@ -61,37 +62,49 @@ def main():
         d = json.load(open(p, encoding="utf-8"))
         tavole = d["tavole"]
         out_wav = f"{citta_lib.outdir(citta_lib.citta_di(slug), slug)}/voce.wav"
-        segments = []
-        # copertina: intro brand della citta' + titolo
-        import citta_lib as _cl
-        _c = _cl.citta_di(slug)
-        cover_text = pulisci(_cl.REG[_c].get("apribile", f"Storie, racconti e leggende di {_c}") + ".")
-        tmp = f"/tmp/kokoro_{slug}_00.wav"
-        parla(cover_text, tmp, args.speed)
-        cdata, csr = read_wav(tmp)
-        csec = max(4.0, len(cdata) / csr + 1.0)
-        segments.append((cdata, len(cdata) / csr, {"n": 0, "cover": True, "sec_target": csec}))
-        os.remove(tmp)
-        print(f"  {slug} COVER: {csec:.1f}s", flush=True)
-        for t in tavole:
-            testo = pulisci(t.get("voce") or t["overlay"]) or "..."
-            tmp = f"/tmp/kokoro_{slug}_{t['n']}.wav"
-            parla(testo, tmp, args.speed)
-            data, sr = read_wav(tmp)
-            segments.append((data, len(data) / sr, t))
-            os.remove(tmp)
-            print(f"  {slug} tavola {t['n']:02d}: {len(data)/sr:.1f}s", flush=True)
-        # schermata finale: invito a mettere like, seguire e commentare
-        fine_text = pulisci(_cl.chiusura(_c).get("voce") or "")
-        if fine_text:
-            tmp = f"/tmp/kokoro_{slug}_fine.wav"
-            parla(fine_text, tmp, args.speed)
-            fdata, fsr = read_wav(tmp)
-            # 1,5 s di coda: la domanda resta a schermo un attimo dopo l'ultima parola
-            fsec = max(5.0, len(fdata) / fsr + 1.5)
-            segments.append((fdata, len(fdata) / fsr, {"n": 99, "chiusura": True, "sec_target": fsec}))
-            os.remove(tmp)
-            print(f"  {slug} CHIUSURA: {fsec:.1f}s", flush=True)
+        # ---- ogni pezzo (copertina, tavola, schermata finale) ha il suo file audio ----
+        # Il nome del file dipende dal testo che la voce legge davvero (dopo il
+        # dizionario delle pronunce). Se cambi una parola o una pronuncia, cambia
+        # solo il pezzo che la contiene: gli altri si riusano, non si rileggono.
+        _c = citta_lib.citta_di(slug)
+        cartella = f"{citta_lib.outdir(_c, slug)}/voce_pezzi"
+        os.makedirs(cartella, exist_ok=True)
+        pezzi = pronuncia.testi_della_storia(d, _c)
+        segments, usati, nuovi, riusati = [], set(), [], 0
+        for pz in pezzi:
+            chiave = hashlib.sha1(f"{VOCE}|{args.speed}|{pz['testo']}".encode("utf-8")).hexdigest()[:16]
+            f = f"{cartella}/{chiave}.wav"
+            usati.add(f"{chiave}.wav")
+            if os.path.exists(f) and os.path.getsize(f) > 1000:
+                riusati += 1
+            else:
+                tmp = f"{cartella}/.{chiave}.inlavorazione.wav"
+                parla(pz["testo"], tmp, args.speed)
+                os.replace(tmp, f)
+                nuovi.append(pz)
+            data, sr = read_wav(f)
+            dur = len(data) / sr
+            if pz["tipo"] == "copertina":
+                meta = {"n": 0, "cover": True, "sec_target": max(4.0, dur + 1.0)}
+                print(f"  {slug} COVER: {meta['sec_target']:.1f}s", flush=True)
+            elif pz["tipo"] == "chiusura":
+                # 1,5 s di coda: la domanda resta a schermo un attimo dopo l'ultima parola
+                meta = {"n": 99, "chiusura": True, "sec_target": max(5.0, dur + 1.5)}
+                print(f"  {slug} CHIUSURA: {meta['sec_target']:.1f}s", flush=True)
+            else:
+                meta = {"n": pz["n"]}
+                print(f"  {slug} tavola {int(pz['n']):02d}: {dur:.1f}s", flush=True)
+            segments.append((data, dur, meta))
+        # via i pezzi che non servono piu' (testi vecchi)
+        for vecchio in os.listdir(cartella):
+            if vecchio.endswith(".wav") and vecchio not in usati:
+                os.remove(f"{cartella}/{vecchio}")
+        # cosa ha letto la voce: lo studio lo confronta per sapere se e' da rifare
+        with open(f"{citta_lib.outdir(_c, slug)}/voce_testi.json", "w", encoding="utf-8") as fj:
+            json.dump([pz["testo"] for pz in pezzi], fj, ensure_ascii=False)
+        quali = ", ".join("copertina" if p["tipo"] == "copertina" else "finale" if p["tipo"] == "chiusura"
+                          else f"tavola {p['n']}" for p in nuovi) or "nessuno"
+        print(f"VOCE|{len(nuovi)}|{riusati}|{quali}", flush=True)
 
         # durata esatta per tavola (min 5s): il video userà questi stessi valori
         # e l'audio viene riempito di silenzio fino a essa -> sincrono perfetto

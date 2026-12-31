@@ -18,3 +18,8 @@ __pycache__/
 
 # stato locale della sandbox
 .unsloth_sandbox_remap.json
+
+# dizionario delle pronunce: dati di Andrea, restano sul PC
+pronunce_storie.txt
+copie_pronunce/
+dizionario_condiviso/

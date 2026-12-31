@@ -38,6 +38,16 @@ button.sec{background:#2c3a49} button:disabled{opacity:.5;cursor:wait}
 .bar-grp{display:flex;flex-direction:column;gap:5px}
 .bar-grp>.bar-label{font-size:10.5px;color:#8fa2b5;text-transform:uppercase;letter-spacing:.07em}
 .bar-grp>.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#pronModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:70;justify-content:center;align-items:flex-start}
+#pronModal .box{background:#141b24;border:1px solid #2a3542;border-radius:12px;max-width:720px;width:94%;margin:40px auto;padding:18px 20px;max-height:86vh;overflow:auto}
+#pronModal h2{margin:0;font-size:17px;color:#d8c78a;font-family:Georgia,serif}
+#pronModal h3{margin:18px 0 6px;font-size:13px;color:#8fa2b5;text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+#pronModal p{font-size:13.5px;line-height:1.55;color:#c9d3dd;margin:6px 0}
+#pronModal code{background:#0e1319;padding:2px 6px;border-radius:4px;font-size:12.5px}
+#pronModal textarea{width:100%;min-height:170px;font:13px ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto}
+#pronModal input{padding:8px 10px;background:#0e1319;border:1px solid #2c3a49;border-radius:6px;color:#e6e2d8;font-size:14px}
+#pronStato{background:#0e1319;border:1px solid #2c3a49;border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+#pronEsito{font-size:13px;color:#d8c78a;min-height:18px}
 #stopGrp{display:none}
 #bar #stopBtn{background:#a12d2d;box-shadow:0 0 0 1px #e07a7a}
 #bar #stopBtn small{color:#ffd9d9}
@@ -156,6 +166,51 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
 </div>
 </div>
 <div id="lightbox" onclick="this.style.display='none'"><img></div>
+<div id="pronModal" onclick="if(event.target===this)chiudiPronunce()">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>📖 Pronunce — come la voce legge le parole</h2>
+      <button class="sec" onclick="chiudiPronunce()">✕</button>
+    </div>
+    <p>Qui correggi una parola letta male. La correzione vale <b>solo per la voce</b>: le scritte sul video restano uguali.
+       Vale per <b>tutte le storie</b>, per sempre: una parola si corregge una volta sola.</p>
+
+    <h3>1 · Correggi una parola</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="pronScritta" placeholder="com'è scritta (es. dialogo)" style="flex:1;min-width:170px">
+      <span style="color:#8fa2b5">→</span>
+      <input id="pronDetta" placeholder="come deve suonare (es. diàlogo)" style="flex:1;min-width:170px">
+      <button onclick="aggiungiPronuncia()">➕ Aggiungi e ascolta</button>
+    </div>
+    <p style="color:#8fa2b5">Accento sbagliato: riscrivi la parola con l'accento dove cade, <code>dialogo → diàlogo</code>.
+       Parola straniera: scrivila come la diresti, <code>Club → clab</code>. Sigla: <code>CPU → ci pi u</code>.<br>
+       Le lettere con l'accento: <b>à è é ì ò ó ù</b> — clicca per inserirle:
+       <span id="pronLettere"></span></p>
+
+    <h3>2 · Senti come viene letta</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="pronProva" placeholder="una parola o una frase" style="flex:1;min-width:240px">
+      <button class="sec" onclick="provaPronuncia()">🔊 Ascolta</button>
+    </div>
+    <div id="pronEsito"></div>
+
+    <h3>3 · Le tue correzioni</h3>
+    <textarea id="pronTesto" spellcheck="false"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <button onclick="salvaPronunce()">💾 Salva le correzioni</button>
+      <button class="sec" onclick="copiaPronunce()">📋 Copia per gli audiolibri</button>
+      <span style="font-size:12.5px;color:#8fa2b5">Una riga per parola: <code>parola scritta = come deve suonare</code></span>
+    </div>
+    <p style="color:#8fa2b5">«Copia per gli audiolibri» mette le righe negli appunti: in Audiobook Studio le incolli in
+       <i>Dizionario delle pronunce → Importa</i>. Così la parola vale anche lì. Questo programma non scrive mai
+       nel dizionario degli audiolibri: lo legge soltanto.</p>
+
+    <h3>4 · Il dizionario degli audiolibri</h3>
+    <div id="pronStato">…</div>
+    <div style="margin-top:8px"><button class="sec" onclick="aggiornaPronunce()">🔄 Scarica adesso l'ultima versione</button></div>
+  </div>
+</div>
+
 <div id="gpumodal">
   <div class="box">
     <h3>🖥 La GPU è occupata</h3>
@@ -251,6 +306,8 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
     <div class="row">
       <button id="salva" class="sec" title="Salva solo i testi corretti a mano in questa pagina. Non genera niente.">
         <span>💾 Salva testi</span><small>correzioni a mano</small></button>
+      <button id="btnPron" class="sec" onclick="apriPronunce()" title="Come la voce deve leggere le parole: accenti, parole straniere, sigle. Collegato al dizionario degli audiolibri.">
+        <span>📖 Pronunce</span><small>come legge la voce</small></button>
       <button id="btnElimina" class="sec" onclick="eliminaStoria()" style="border:1px solid #5a3a3a" title="La cartella va in output/_cestino: si può recuperare a mano.">
         <span style="color:#e08f8f">🗑 Elimina storia</span><small>va nel cestino</small></button>
     </div>
@@ -447,6 +504,9 @@ function aggiornaAvviso(){
       target = 'btnVoce'; sotto = '← premi qui: testi cambiati';
       testo = '✏️ <b>Hai cambiato i testi.</b> Premi <b>🎬 Rimonta il reel</b> per avere voce, scritte e video corretti. '
             + '«Salva testi» da solo <b>non</b> rifà il video.';
+    } else if (_reelVecchio && nImg == 0 && _reelMotivo == 'pronunce') {
+      target = 'btnVoce'; sotto = '← premi qui: pronuncia cambiata';
+      testo = '📖 <b>Una pronuncia usata in questa storia è cambiata.</b> Premi <b>🎬 Rimonta il reel</b>: la voce rilegge <b>solo le tavole toccate</b>, le altre si riusano.';
     } else if (_reelVecchio && nImg == 0 && _reelMotivo == 'immagini') {
       target = 'btnVoce'; sotto = '← premi qui: immagine cambiata';
       testo = '🖼 <b>Hai cambiato un\'immagine, ma il video ha ancora quella vecchia.</b> Premi <b>🎬 Rimonta il reel</b> per metterla nel video. Se vuoi rifarne altre, fallo prima: si rimonta una volta sola.';
@@ -679,6 +739,93 @@ function _meter(label, used, total, extra){
   return `<span class="m${cls}"><b>${label}</b> <span class="track"><i style="width:${p.toFixed(0)}%"></i></span>`
        + `<span>${used}${extra} / ${total}${extra}</span></span>`;
 }
+// ---- Pronunce: dizionario della voce ----
+let _pronTavola = null;
+function _pronStato(st){
+  const el = document.getElementById('pronStato'); if (!el || !st) return;
+  let h = '';
+  if (st.condivise || st.accenti) {
+    h = `✅ <b>Collegato.</b> ${st.condivise} pronunce e ${st.accenti} accenti presi dal dizionario degli audiolibri`
+      + ` (${esc(st.origine)}${st.quando ? ', versione del ' + st.quando : ''}).`;
+  } else if (st.koofr) {
+    h = '⚠ Koofr è collegato su questo PC, ma il dizionario non è ancora arrivato. Premi «Scarica adesso».';
+  } else {
+    h = '⚠ <b>Non collegato.</b> Su questo PC non trovo il dizionario degli audiolibri: valgono solo le correzioni qui sopra.<br>'
+      + 'Per collegarlo serve il collegamento a Koofr già usato dagli audiolibri (si chiama <code>audiolibri-backup</code>). '
+      + 'Si fa una volta sola, dal terminale, con il comando <code>rclone config</code>.';
+  }
+  h += `<br>Le tue correzioni in questo programma: <b>${st.locali}</b>. Vincono sempre su quelle condivise.`;
+  el.innerHTML = h;
+}
+async function apriPronunce(n){
+  _pronTavola = n || null;
+  document.getElementById('pronModal').style.display = 'flex';
+  document.getElementById('pronEsito').textContent = '';
+  const box = document.getElementById('pronLettere');
+  if (!box.dataset.fatto) {
+    box.dataset.fatto = '1';
+    box.innerHTML = [...'àèéìòóù'].map(l => `<button class="sec" style="padding:2px 9px;margin:0 2px" onclick="lettera('${l}')">${l}</button>`).join('');
+  }
+  if (_pronTavola) {
+    const c = DATA.cards.find(x => x.n == _pronTavola);
+    if (c) document.getElementById('pronProva').value = (c.voce || c.overlay || '').replace(/\n/g, ' ');
+  }
+  try {
+    const r = await (await fetch('/api/pronunce')).json();
+    document.getElementById('pronTesto').value = r.testo || '';
+    _pronStato(r.stato);
+  } catch(e) { document.getElementById('pronEsito').textContent = '❌ ' + e; }
+  document.getElementById('pronScritta').focus();
+}
+function chiudiPronunce(){ document.getElementById('pronModal').style.display = 'none'; pollWf(); }
+function lettera(l){
+  const i = document.getElementById('pronDetta');
+  const a = i.selectionStart ?? i.value.length, b = i.selectionEnd ?? i.value.length;
+  i.value = i.value.slice(0, a) + l + i.value.slice(b); i.focus(); i.setSelectionRange(a + 1, a + 1);
+}
+async function provaPronuncia(){
+  const es = document.getElementById('pronEsito');
+  const testo = document.getElementById('pronProva').value.trim();
+  if (!testo) { es.textContent = 'Scrivi una parola o una frase da ascoltare.'; return; }
+  es.textContent = '⏳ la voce sta leggendo…';
+  const rp = await fetch('/api/pronunce/prova', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testo})});
+  const r = await rp.json().catch(() => ({}));
+  if (!rp.ok || !r.ok) { es.textContent = '❌ non riesco a leggere' + (r.msg ? ': ' + String(r.msg).slice(-140) : ''); return; }
+  es.textContent = '🔊 La voce legge: «' + r.letto + '»';
+  const a = new Audio(); a.src = r.url; a.play().catch(() => {});
+}
+async function aggiungiPronuncia(){
+  const es = document.getElementById('pronEsito');
+  const scritta = document.getElementById('pronScritta').value.trim(), detta = document.getElementById('pronDetta').value.trim();
+  if (!scritta || !detta) { es.textContent = 'Servono tutte e due: com\'è scritta e come deve suonare.'; return; }
+  const rp = await fetch('/api/pronunce/aggiungi', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scritta, detta})});
+  const r = await rp.json().catch(() => ({}));
+  if (!rp.ok || !r.ok) { es.textContent = '❌ ' + (r.msg || 'non salvata'); return; }
+  document.getElementById('pronTesto').value = r.testo; _pronStato(r.stato);
+  document.getElementById('pronScritta').value = ''; document.getElementById('pronDetta').value = '';
+  if (!document.getElementById('pronProva').value.trim()) document.getElementById('pronProva').value = scritta;
+  es.textContent = '✓ salvata: ' + scritta + ' → ' + detta;
+  await provaPronuncia();
+}
+async function salvaPronunce(){
+  const es = document.getElementById('pronEsito');
+  const rp = await fetch('/api/pronunce', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testo: document.getElementById('pronTesto').value})});
+  const r = await rp.json().catch(() => ({}));
+  if (!rp.ok || !r.ok) { es.textContent = '❌ ' + (r.msg || 'non salvate'); return; }
+  _pronStato(r.stato); es.textContent = '✓ salvate: ' + r.n + ' correzioni';
+}
+async function copiaPronunce(){
+  const es = document.getElementById('pronEsito');
+  const righe = document.getElementById('pronTesto').value.split('\n').filter(x => x.includes('=') && !x.trim().startsWith('#')).join('\n');
+  if (!righe) { es.textContent = 'Non c\'è ancora nessuna correzione da copiare.'; return; }
+  try { await navigator.clipboard.writeText(righe); es.textContent = '✓ copiate negli appunti: incollale in Audiobook Studio → Dizionario → Importa'; }
+  catch(e) { es.textContent = 'Non riesco a copiare da solo: seleziona le righe qui sotto e premi Ctrl+C.'; }
+}
+async function aggiornaPronunce(){
+  const es = document.getElementById('pronEsito'); es.textContent = '⏳ chiedo a Koofr…';
+  const r = await (await fetch('/api/pronunce/aggiorna', {method:'POST'})).json().catch(() => ({}));
+  _pronStato(r.stato); es.textContent = (r.ok ? '✓ ' : '⚠ ') + (r.msg || '');
+}
 // ---- Interrompi: il pulsante compare quando c'e' un lavoro in corso, su qualunque storia ----
 let _lavoroInCorso = '';
 function mostraStop(quale){
@@ -842,6 +989,7 @@ function cardHTML(c, i) {
       ${c.voce?`<div class="row" style="margin-top:2px"><span style="font-size:11.5px;color:#c9a24a">⚠️ la voce legge QUESTO testo (non quello su schermo) — <button class="sec" data-a="vuotavoce" data-n="${c.n}" style="padding:2px 8px;font-size:11px">🧹 svuota e usa il testo su schermo</button></span></div>`:''}
       <div class="row">
         <button class="sec" data-a="prev" data-n="${c.n}">🔊 Ascolta</button>
+        <button class="sec" data-a="pron" data-n="${c.n}" title="Se in questa tavola la voce legge male una parola, correggila qui">📖 Correggi una pronuncia</button>
         <button class="sec" data-a="regen" data-n="${c.n}">🎲 Rigenera immagine</button>
         ${(c.hist&&c.hist.length||c.has_bak)?`<button class="sec" data-a="restore" data-n="${c.n}">↩ Ripristina (ultima versione)</button>`:''}
         <span class="badge" id="st${i}"></span>
@@ -932,6 +1080,7 @@ function render(){
       st.innerHTML = '';
       const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play().catch(() => {});
     }
+    if (b.dataset.a == 'pron') { apriPronunce(n); return; }
     if (b.dataset.a == 'regen') {
       if (!confirm('🎲 Rifaccio l\'immagine della tavola ' + n + '.\n· quella attuale va nella cronologia, la puoi riprendere\n· il video NON viene rimontato da solo\n\nQuando hai finito con le immagini premi «Rimonta il reel»: te lo ricorda l\'avviso in basso.')) return;
       st.innerHTML = '<span class="spin">⏳</span> sto rifacendo l\'immagine (circa 1 minuto con la GPU, di più su CPU)…';

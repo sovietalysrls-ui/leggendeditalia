@@ -4,6 +4,7 @@ Avvio: venv/bin/python studio.py  ->  http://localhost:8777"""
 import json, os, random, re, shutil, signal, subprocess, sys, threading, time
 from flask import Flask, request, jsonify, send_file, abort
 import citta_lib
+import pronuncia
 import db_storie
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -262,7 +263,7 @@ def preview():
     # sincrono: il browser chiede l'audio SUBITO, non deve arrivare prima che esista.
     # Kokoro vive nel venv dedicato (PYVOICE), non nel venv principale.
     r = subprocess.run([PYVOICE, "-c",
-        "import sys, voice; voice.parla(voice.pulisci(sys.argv[1]), sys.argv[2], 1.0)",
+        "import sys, voice; voice.parla(voice.testo_voce(sys.argv[1]), sys.argv[2], 1.0)",
         testo, out], cwd=BASE, capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
         return jsonify({"ok": False, "msg": (r.stderr or "")[-300:]}), 500
@@ -884,12 +885,25 @@ def genera_tutto(slug, tutto=False, solo=None):
             # --- fase voce ---
             if _sposta_invito(slug):
                 _log_line(slug, "voce", "✓ invito a seguire tolto dall'ultima tavola: ora ha la sua schermata finale")
-            _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
+            # dizionario delle pronunce: prendo l'ultima versione condivisa con gli audiolibri
+            try:
+                ok_diz, msg_diz = pronuncia.aggiorna_condiviso()
+                if ok_diz:
+                    _log_line(slug, "voce", f"📖 dizionario delle pronunce aggiornato ({msg_diz})")
+            except Exception:
+                pass
+            sd = pronuncia.stato()
+            _log_line(slug, "voce", f"sintesi voce — dizionario: {sd['locali']} correzioni tue, "
+                                    f"{sd['condivise']} pronunce e {sd['accenti']} accenti dagli audiolibri")
             set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
             r = _esegui([PYVOICE, f"{BASE}/voice.py", "--slug", slug])
             if r.returncode != 0:
                 set_status(slug, state="errore", msg="voce fallita: " + (r.stderr or r.stdout)[-300:])
                 return
+            for riga in (r.stdout or "").splitlines():
+                if riga.startswith("VOCE|"):          # VOCE|nuovi|riusati|elenco
+                    _, nuovi, riusati, quali = riga.split("|", 3)
+                    _log_line(slug, "voce", f"✓ voce: riletti {nuovi} pezzi ({quali}), riusati {riusati} già pronti")
 
             # --- fase musica ---
             # SEMPRE dopo la voce: synth_music.py calcola la durata della musica
@@ -936,6 +950,57 @@ def genera_start():
     _gen_logs.pop(slug, None)
     threading.Thread(target=genera_tutto, args=(slug, bool(b.get("tutto")), b.get("solo")), daemon=True).start()
     return jsonify({"ok": True})
+
+@app.get("/api/pronunce")
+def pronunce_leggi():
+    """il dizionario delle pronunce: le correzioni di questo programma + da dove arriva quello condiviso."""
+    return jsonify({"ok": True, "testo": pronuncia.leggi_locali(), "stato": pronuncia.stato()})
+
+@app.post("/api/pronunce")
+def pronunce_salva():
+    b = request.json or {}
+    testo = str(b.get("testo") or "")
+    strane = pronuncia.controlla(testo)
+    if strane:
+        riga, cosa = strane[0]
+        return jsonify({"ok": False, "msg": f"Riga {riga} non chiara: «{cosa}». "
+                                             f"Il formato è:  parola scritta = come deve suonare"}), 400
+    n = pronuncia.salva_locali(testo)
+    return jsonify({"ok": True, "n": n, "stato": pronuncia.stato()})
+
+@app.post("/api/pronunce/aggiungi")
+def pronunce_aggiungi():
+    b = request.json or {}
+    try:
+        n = pronuncia.aggiungi_locale(b.get("scritta") or "", b.get("detta") or "")
+    except ValueError as e:
+        return jsonify({"ok": False, "msg": str(e)}), 400
+    return jsonify({"ok": True, "n": n, "testo": pronuncia.leggi_locali(), "stato": pronuncia.stato()})
+
+@app.post("/api/pronunce/aggiorna")
+def pronunce_aggiorna():
+    ok, msg = pronuncia.aggiorna_condiviso()
+    return jsonify({"ok": ok, "msg": msg, "stato": pronuncia.stato()})
+
+@app.post("/api/pronunce/prova")
+def pronunce_prova():
+    """fa sentire come la voce legge una parola o una frase, col dizionario di adesso."""
+    testo = str((request.json or {}).get("testo") or "").strip()[:300]
+    if not testo:
+        return jsonify({"ok": False, "msg": "scrivi una parola o una frase"}), 400
+    out = "/tmp/prev_pronuncia.wav"
+    r = subprocess.run([PYVOICE, "-c",
+        "import sys, voice; voice.parla(voice.testo_voce(sys.argv[1]), sys.argv[2], 1.0)",
+        testo, out], cwd=BASE, capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        return jsonify({"ok": False, "msg": (r.stderr or "")[-300:]}), 500
+    return jsonify({"ok": True, "letto": pronuncia.testo_voce(testo), "url": f"/prev_pronuncia?t={int(time.time())}"})
+
+@app.get("/prev_pronuncia")
+def pronunce_prova_audio():
+    f = "/tmp/prev_pronuncia.wav"
+    if not os.path.isfile(f): abort(404)
+    return send_file(f, mimetype="audio/wav")
 
 @app.post("/api/interrompi")
 def interrompi():
@@ -1041,6 +1106,14 @@ def _reel_vecchio(d, slug, tavole=()):
             f = f"{d}/images/tavola_{int(t['n']):02d}.png"
             if os.path.exists(f) and os.path.getmtime(f) > t_reel:
                 return "immagini"
+        # la voce del video ha letto questi testi: se col dizionario di adesso
+        # verrebbero letti in modo diverso, una pronuncia usata qui e' cambiata
+        fv = f"{d}/voce_testi.json"
+        if os.path.exists(fv):
+            letti = json.load(open(fv, encoding="utf-8"))
+            ora = [p["testo"] for p in pronuncia.testi_della_storia({"tavole": list(tavole)}, slug_citta(slug))]
+            if letti != ora:
+                return "pronunce"
     except (OSError, KeyError, ValueError, TypeError):
         pass
     return ""
@@ -1085,5 +1158,7 @@ PAGE = open(f"{BASE}/studio.html", encoding="utf-8").read()
 if __name__ == "__main__":
     _reset_stati_morti()
     _sincronizza_db()
+    # dizionario delle pronunce degli audiolibri: lo scarico in sottofondo, senza far aspettare l'avvio
+    threading.Thread(target=lambda: pronuncia.aggiorna_condiviso(), daemon=True).start()
     print(f"Studio {VERSION} (build {BUILD}): http://localhost:8777", flush=True)
     app.run(host="0.0.0.0", port=8777, threaded=True)
