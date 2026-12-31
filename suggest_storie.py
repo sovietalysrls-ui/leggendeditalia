@@ -18,11 +18,7 @@ API = "https://it.wikipedia.org/w/api.php"
 QUERY_TMPL = [
     "leggende e racconti popolari di {c}",
     "leggende {c}",
-    "mostri e leggende urbane {c}",
     "fantasmi e spiriti {c} leggenda",
-    "folclore e tradizioni {c}",
-    "leggende medievali {c}",
-    "leggenda provincia di {c}",
     "castello leggenda provincia di {c}",
 ]
 
@@ -78,6 +74,7 @@ def _introduzioni(pids):
     out = {}
     pids = list(pids)
     for i in range(0, len(pids), 20):
+        time.sleep(0.6)
         try:
             r = _get(API, {"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
                            "exlimit": 20, "pageids": "|".join(str(x) for x in pids[i:i + 20]), "format": "json"})
@@ -99,10 +96,25 @@ def _dalla_categoria(nome, tipo="page"):
         return []
 
 
+ERRORI = []      # cosa e' andato storto nell'ultima ricerca (per dirlo, non per nasconderlo)
+
+
 def _get(url, params):
+    """una richiesta a Wikipedia. Se risponde «troppe richieste» aspetta e riprova (3 volte)."""
     q = urllib.parse.urlencode(params)
     req = urllib.request.Request(f"{url}?{q}", headers=UA)
-    return json.load(urllib.request.urlopen(req, timeout=20))
+    ultimo = None
+    for attesa in (0, 3, 8):
+        if attesa:
+            time.sleep(attesa)
+        try:
+            return json.load(urllib.request.urlopen(req, timeout=20))
+        except Exception as e:
+            ultimo = e
+            if getattr(e, "code", None) not in (429, 503) and "Expecting value" not in str(e):
+                break
+    ERRORI.append(f"{params.get('list') or params.get('prop')}: {str(ultimo)[:80]}")
+    raise ultimo
 
 
 def _strip(s):
@@ -129,9 +141,24 @@ def _keywords_da(testo, citta, nome_citta, maxn=4):
 
 
 # categorie di Wikipedia che, per costruzione, contengono solo pagine di QUELLA citta'
-CATEGORIE_TMPL = ["Storia di {c}", "Leggende di {c}", "Tradizioni popolari di {c}", "Cultura a {c}",
-                  "Storia della provincia di {c}", "Castelli della provincia di {c}",
-                  "Monumenti di {c}", "Castelli di {c}", "{c}"]
+CATEGORIE_TMPL = ["Storia di {c}", "Storia della provincia di {c}", "Cultura a {c}",
+                  "Leggende di {c}", "Tradizioni popolari di {c}"]
+
+# parole che fanno di una pagina UNA STORIA da raccontare (un fatto, un mistero, un personaggio)
+FATTO = re.compile(
+    r"\b(assedi|sacco di|battagli[ae]\b|rivolt|insurrezion|giornate|congiur|strage|eccidi|attentat|delitt|omicid|"
+    r"process|rog[oh]|streg|inquisi|eresi|peste|pestilenz|carestia|terremot|alluvion|incendi|disastr|incidente|"
+    r"naufragi|crollo|esplosion|miracol|reliqui|apparizion|martiri|sant[oai']|beat[oa]|legend|leggend|fantasm|"
+    r"spettr|diavol|demoni|mostr|drag[oh]|tesoro|maledizion|mister|segret|scandal|rapiment|bandit|brigant|"
+    r"duell|tradiment|vendett|fuga|prigioni|condann|esecuzion|impiccat|decapit|ribell|tumult|sommoss|"
+    r"scomparsa|ritrovament|profezi|prodigi)", re.I)
+# pagine vere ma senza una storia dentro: enti, reparti militari, elenchi, temi d'arte o d'economia
+NON_RACCONTO = re.compile(
+    r"\b(banca|banco|credito|cassa di risparmio|societ[aà]|azienda|brigata|battaglione|reggimento|divisione|"
+    r"legione|distretto|monetazion|zecca|provincia di|dipartimento|diocesi|collegio|riunione|rinascimento|"
+    r"pittura|scuola|architettura|urbanistica|casa della memoria|museo|archivio|biblioteca|fondazione|"
+    r"associazione|istituto|ateneo|universit|garibaldini|sindaci|podest[aà]|vescovi|cronologia|toponomastica|"
+    r"stemma|gonfalone|statuti|dialetto|cucina|trasporti|tranvi|ferrovia [a-z]|stazione di)|\dº|\d°", re.I)
 
 
 def _scartabile(titolo, citta, nome_citta):
@@ -143,6 +170,8 @@ def _scartabile(titolo, citta, nome_citta):
         return True
     if _normalizza(titolo) in (_normalizza(citta), _normalizza(nome_citta)):
         return True                      # la pagina della citta' stessa
+    if NON_RACCONTO.search(titolo) and not FATTO.search(titolo):
+        return True                      # ente, reparto, elenco: niente da raccontare
     return False
 
 
@@ -160,26 +189,28 @@ def cerca(citta, n=8, spiega=None):
     except Exception:
         nome_citta = citta.title()
     visti = {}
+    del ERRORI[:]
 
     # 1) le categorie della citta'
     for tmpl in CATEGORIE_TMPL:
         cat = tmpl.format(c=nome_citta)
         membri = _dalla_categoria(cat)
         if tmpl in ("Storia di {c}", "Leggende di {c}"):      # un livello di sottocategorie
-            for sub in _dalla_categoria(cat, "subcat")[:8]:
+            for sub in _dalla_categoria(cat, "subcat")[:5]:
                 membri += _dalla_categoria(sub["title"].split(":", 1)[1])
-                time.sleep(0.2)
+                time.sleep(0.5)
         spiega(f"categoria «{cat}»: {len(membri)} pagine")
         for x in membri:
             pid, titolo = x.get("pageid"), x.get("title", "")
             if not pid or pid in visti or _scartabile(titolo, citta, nome_citta):
                 continue
             visti[pid] = {"titolo": titolo, "pid": pid, "perche": f"categoria «{cat}»",
-                          "_cat": 1 if tmpl == "{c}" else 3, "estratto": ""}
-        time.sleep(0.3)
+                          "_cat": 3, "estratto": ""}
+        time.sleep(0.5)
 
     # 2) la ricerca libera: entra solo chi supera il controllo sulla citta'
     for tmpl in QUERY_TMPL:
+        time.sleep(0.6)
         try:
             r = _get(API, {"action": "query", "list": "search",
                            "srsearch": tmpl.format(c=nome_citta),
@@ -204,15 +235,15 @@ def cerca(citta, n=8, spiega=None):
     for s in cand:
         t = s["titolo"].lower()
         score = s["_cat"]
-        if t.startswith("leggenda") or t.startswith("leggende"): score += 4
-        if _parla_della_citta(s["titolo"], citta, nome_citta): score += 2
-        if any(m in t for m in MAGIC_WORDS): score += 2
+        if FATTO.search(t): score += 5                      # un fatto, un mistero: e' una storia
+        if any(m in t for m in MAGIC_WORDS): score += 1
         s["_score"] = score
     cand.sort(key=lambda s: -s["_score"])
-    cand = cand[:60]
+    cand = cand[:80]
 
     # il controllo sulla citta', con l'introduzione vera della pagina
     intro = _introduzioni(s["pid"] for s in cand)
+    spiega(f"introduzioni lette: {sum(1 for v in intro.values() if v)} su {len(cand)}")
     verificati = []
     for s in cand:
         testo = intro.get(s["pid"], "")
@@ -230,7 +261,8 @@ def cerca(citta, n=8, spiega=None):
         s["estratto"] = " ".join(s["estratto"].split())[:220]
         s["keywords"] = _keywords_da(s["titolo"] + " " + s["estratto"], citta, nome_citta)
         s["url"] = f"https://it.wikipedia.org/?curid={s['pid']}"
-        if any(m in s["estratto"].lower() for m in MAGIC_WORDS): s["_score"] += 1
+        if FATTO.search(s["estratto"]): s["_score"] += 2
+        if NON_RACCONTO.search(s["estratto"][:90]) and not FATTO.search(s["titolo"]): s["_score"] -= 3
         verificati.append(s)
     verificati.sort(key=lambda s: -s["_score"])
 
@@ -244,17 +276,20 @@ def cerca(citta, n=8, spiega=None):
         if any(SequenceMatcher(None, _normalizza(s["titolo"]),
                                _normalizza(o["titolo"])).ratio() > 0.6 for o in out):
             continue
-        s.pop("_score", None); s.pop("_cat", None)
+        s["punti"] = s.pop("_score", 0); s.pop("_cat", None)
         out.append(s)
         if len(out) >= n:
             break
+    for e in ERRORI[:5]:
+        spiega(f"⚠ Wikipedia non ha risposto a una richiesta ({e})")
     return out
 
 
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else "bergamo"
-    trovate = cerca(c, n=20, spiega=lambda m: print("  ·", m))
-    print(f"\n{len(trovate)} idee per {c}:")
+    trovate = cerca(c, n=40, spiega=lambda m: print("  ·", m))
+    print(f"\n{len(trovate)} idee per {c} (le prime 12 sono quelle che vedi nel programma):")
     for s in trovate:
-        print(f"- {s['titolo']}   [{s['perche']}]")
-        print(f"    {s['estratto'][:140]}")
+        print(f"- [{s['punti']:>2}] {s['titolo']}   ({s['perche']})")
+        if s["estratto"]:
+            print(f"        {s['estratto'][:120]}")
