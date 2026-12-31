@@ -268,7 +268,8 @@ def _scrivi_bg(slug, pid=None):
             set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (2-5 min)...")
             storia = citta_lib.archivio(citta).get(slug, {})
             titolo = storia.get("titolo", slug.replace("_", " "))
-            out = scrittore_storie.scrivi(citta, titolo, pid=pid)
+            out = scrittore_storie.scrivi(citta, titolo, pid=pid,
+                log=lambda m, _s=slug: _log_line(_s, "scrittura", str(m)))
             # salva nell'archivio della citta'
             arch = citta_lib.archivio(citta)
             arch[slug] = out
@@ -373,7 +374,7 @@ def api_storia_crea():
     pid = b.get("pid")
     if not pid and r.returncode == 0 and slug_nuovo:
         try:
-            pid = scrittore_storie.cerca_pid(titolo)
+            pid, _titolo_wiki = scrittore_storie.cerca_pid(titolo)  # ritorna (pageid, titolo)
         except Exception:
             pid = None
     # con la fonte: lo scrittore LLM compila tutta la storia da sé
@@ -648,7 +649,8 @@ def genera_tutto(slug, tutto=False, solo=None):
                 _log_line(slug, "scrittura", f"✍️ modello scrittore: {scrittore_storie.MODEL} (ollama, CPU)")
                 set_status(slug, state="scrittura", msg="lo scrittore locale sta riscrivendo i testi (2-5 min)...")
                 try:
-                    out = scrittore_storie.scrivi(citta, titolo, pid=pid)
+                    out = scrittore_storie.scrivi(citta, titolo, pid=pid,
+                        log=lambda m, _s=slug: _log_line(_s, "scrittura", str(m)))
                     arch = citta_lib.archivio(citta)
                     arch[slug] = out
                     json_dump_atomic(arch, f"{citta_lib.BASE}/{citta_lib.REG[citta]['archivio']}")

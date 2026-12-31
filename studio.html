@@ -193,6 +193,7 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
         </label>
       </div>
       <span class="badge" id="ns_esito"></span>
+      <p class="badge" style="margin-top:8px" id="ns_modelli">modelli: …</p>
       <p class="badge" style="margin-top:10px">🔮 «Cerca sul web» propone storie e leggende della città da Wikipedia (escluso già fatto, verificato sul DB). Cliccando una proposta, titolo e keywords si compilano da soli. Il controllo duplicati confronta con il DB SQLite (db_storie.db). Creata la storia, apri la scheda con lo scheletro da compilare.</p>
     </div>
   </div>
@@ -569,7 +570,10 @@ async function pollSys(){
 }
 let _modelloScrittore = null;
 (async function caricaModelli(){
-  try{ const m = await (await fetch('/api/meta')).json(); _modelloScrittore = m.scrittore_modello || null; }catch(e){}
+  try{ const m = await (await fetch('/api/meta')).json(); _modelloScrittore = m.scrittore_modello || null;
+    const el = document.getElementById('ns_modelli');
+    if (el) el.innerHTML = 'Modelli in uso — ✍️ testi: <b>' + (_modelloScrittore||'?') + '</b> (ollama, locale) · 🎨 immagini: <b>Juggernaut XL / SDXL-Turbo</b> · 🎙️ voce: <b>Kokoro (it)</b> · 🎵 musica: procedurale locale';
+  }catch(e){}
 })();
 pollSys(); setInterval(pollSys, 3000);
 // ---- checklist workflow (chevron stile Salesforce) ----
@@ -616,6 +620,9 @@ setInterval(pollWf, 5000);
 })();
 async function autoScrivi(){
   const el = document.getElementById('azioneEsito');
+  // se sta gia' scrivendo (es. appena creato con "Crea storia") non rilanciare: monitora soltanto
+  try { const s = await (await fetch('/api/status/' + slug)).json();
+    if (s.state === 'scrittura') { pollScrittura(); return; } } catch(e){}
   if (!confirm('Avvio lo scrittore automatico? Cercherá la storia su Wikipedia e scriverá ' + (DATA.n_tavole||12) + ' tavole complete. Ci vogliono 2–5 minuti.')) return;
   el.textContent = '⏳ avvio…';
   const r = await (await fetch('/api/storia_scrivi', {method:'POST',headers:{'Content-Type':'application/json'},
@@ -642,10 +649,17 @@ async function creaStoria(){
   const esito = document.getElementById('ns_esito');
   const citta = document.getElementById('ns_citta').value, titolo = document.getElementById('ns_titolo').value.trim();
   if (!titolo) { esito.textContent = 'manca il titolo'; return; }
-  esito.textContent = '⏳ creazione in corso…'; esito.style.color = '';
-  const r = await (await fetch('/api/storia_crea',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({citta, titolo, keywords:document.getElementById('ns_kw').value, force:document.getElementById('ns_force').checked, pid:__PID__})})).json();
-  if (!r.ok) { esito.textContent = '❌ ' + r.msg; return; }
+  esito.textContent = '⏳ creazione in corso (Controllo duplicati + scheletro)…'; esito.style.color = '';
+  let r;
+  try {
+    const resp = await fetch('/api/storia_crea',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({citta, titolo, keywords:document.getElementById('ns_kw').value, force:document.getElementById('ns_force').checked, pid:__PID__})});
+    r = await resp.json();
+  } catch(e) {
+    esito.textContent = '❌ il server non ha risposto come prévu: ' + e + ' — guarda studio_server.log';
+    return;
+  }
+  if (!r.ok) { esito.textContent = '❌ ' + (r.msg || 'creazione fallita'); esito.style.color = '#e05c5c'; return; }
   __PID__ = null;
   esito.textContent = r.scrittura ? '✓ storia creata — ✍️ scrittura automatica avviata, apro…' : '✓ storia creata, apro lo scheletro…';
   location.href = '?slug=' + r.slug;

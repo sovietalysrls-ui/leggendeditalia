@@ -640,5 +640,108 @@
         "epoca": "medieval period, middle ages"
       }
     ]
+  },
+  "santa_tecla_di_milano": {
+    "titolo": "Santa Tecla di Milano",
+    "slug": "santa_tecla_di_milano",
+    "caption": "TODO: caption Instagram",
+    "tavole": [
+      {
+        "n": 1,
+        "ruolo": "hook",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 2,
+        "ruolo": "setup",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 3,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 4,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 5,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 6,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 7,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 8,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 9,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 10,
+        "ruolo": "sviluppo",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 11,
+        "ruolo": "payoff",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      },
+      {
+        "n": 12,
+        "ruolo": "CTA",
+        "overlay": "TODO overlay",
+        "prompt": "TODO prompt",
+        "umore": "mistero",
+        "epoca": "medieval period, middle ages"
+      }
+    ]
   }
 }
