@@ -251,9 +251,8 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
     if voice and os.path.exists(voice):
         if not os.path.exists(music):
             print("ATT: musica.wav assente, monto solo con la voce", flush=True)
-            fc = (f"[1:a]aresample=44100,asetpts=PTS-STARTPTS,apad,atrim=0:{tot:.2f}[vce];"
-                  f"[vce]volume=1.0[mix];"
-                  f"[mix]afade=t=out:st={max(0, tot - 3.5):.1f}:d=3[mixf]")
+            # la voce non sfuma MAI: l'ultima frase (l'invito a seguire) si deve sentire piena
+            fc = f"[1:a]aresample=44100,asetpts=PTS-STARTPTS,apad,atrim=0:{tot:.2f}[mixf]"
             inputs = ["-f", "concat", "-safe", "0", "-i", lst, "-i", voice]
             cmd = ["ffmpeg", "-y"] + inputs + [
                 "-filter_complex", fc, "-map", "0:v", "-map", "[mixf]",
@@ -270,9 +269,11 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
               # ~1s di audio in modo non deterministico. Tenendo tutti i flussi
               # infiniti (apad) e con un unico atrim finale si e' stabili al ms.
               "[mus][vce1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400:makeup=1[duck];"
-              "[duck]volume=0.5[musq];"
+              # sfumatura finale SOLO sulla musica: prima era sul miscuglio e spegneva
+              # anche la voce negli ultimi 3 secondi (proprio sull'invito a seguire)
+              f"[duck]volume=0.5,afade=t=out:st={max(0, tot - 3.5):.1f}:d=3[musq];"
               "[musq][vce2]amix=inputs=2:duration=longest:normalize=0[mix];"
-              f"[mix]atrim=0:{tot:.2f},afade=t=out:st={max(0, tot - 3.5):.1f}:d=3[mixf]")
+              f"[mix]atrim=0:{tot:.2f}[mixf]")
         inputs = ["-f", "concat", "-safe", "0", "-i", lst, "-i", music, "-i", voice]
         cmd = ["ffmpeg", "-y"] + inputs + [
             "-filter_complex", fc, "-map", "0:v", "-map", "[mixf]",
