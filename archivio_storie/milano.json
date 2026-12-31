@@ -1,747 +1,759 @@
 {
-  "oca_ambrose": {
-    "titolo": "L'oca che zittì Milano",
-    "caption": "🪿 A Milano, davanti alla basilica di Sant'Ambroeus, ci sono oche.\nVivono libere. Nessuno le tocca. Nessuno le mangia.\nE la tradizione ha 1600 anni.\n\nIV secolo: Milano è capitale dell'Impero Romano. Un bambino, Ambrogio, diventa vescovo della città con una calma innaturale: eleggendolo, il popolo si zittì. La leggenda aggiunge un dettaglio: durante il suo battesimo un'oca svergognata non smetteva di starnazzare — finché Ambrogio la zittì con una parola.\n\nDa quel giorno, a Milano, l'oca è sacra.\n\nE la storia vera è ancora più forte: nel 390 l'imperatore Teodosio ordinò il massacro di una città in rivolta. Ambrogio gli sbarrò la porta della basilica: « qui non entra chi non fa penitenza ». L'imperatore del mondo attese otto mesi, pianse e chiese perdono.\n\nIl primo 'no' della storia occidentale: la coscienza contro il potere.\n\n💾 Salva e condividi con chi pensa che Milano sia solo moda.\n➡️ Seguimi per la prossima leggenda.\n\n#milano #santambroeus #storiemilanesi #legendaurbane #duomodiomilano #storia #curiosità #storiaitaliana #igmilano #visitmilan #milanosera #darkitaly #loreurbane #milanoantica",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "A Milano c'è una basilica\ndove le oche hanno diritto di asilo.\nE han ragione.",
-        "prompt": "dark cinematic illustration, flock of grey geese resting in a foggy square before an ancient italian basilica at night, candlelight, gothic atmosphere, deep teal shadows, ember accents, painterly digital art",
-        "umore": "mistero"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "Milano, IV secolo.\nÈ la capitale dell'Impero.\nE un bambino sta per cambiare\nla storia della città.",
-        "prompt": "dark cinematic illustration, roman era milanese forum at dusk, marble columns, a mother carrying a small child toward a temple, torches, fog, painterly digital art, moody",
-        "umore": "antico"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "Ambrogio cresce brillante:\nla parola è la sua arma.\nE Milano l'ha scelta.",
-        "prompt": "dark cinematic illustration, young scholar in roman tunic reading by candlelight in an ancient library of scrolls, warm glow, deep shadows, painterly digital art",
-        "umore": "sagio"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "Anno 374: la città è in rivolta.\nIl popolo urla in piazza.\nDevono eleggere\nil nuovo vescovo.",
-        "prompt": "dark cinematic illustration, angry medieval crowd in a roman square raising torches and fists, tension, smoke, dramatic sky, teal and ember palette, painterly digital art",
-        "umore": "caos"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "Ma Ambrogio parla.\nE la piazza si zittisce\ncome per miracolo.",
-        "prompt": "dark cinematic illustration, a lone calm figure speaking on steps before a huge silent crowd at night, sudden shaft of light, hush atmosphere, painterly digital art",
-        "umore": "sospeso"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "La leggenda dice:\nun'oca starnazzava\nal suo battesimo.\nLui la zittì.",
-        "prompt": "dark cinematic illustration, a goose standing on a baptismal font beside candle flames, water reflections, soft glow, mystical atmosphere, painterly digital art, gothic",
-        "umore": "miracolo"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "Da quel giorno,\na Milano,\nl'oca è sacra.\nNessuno la tocca.",
-        "prompt": "dark cinematic illustration, sacred geese wandering among stone columns of a church courtyard, stained glass light, incense smoke, reverent mood, painterly digital art",
-        "umore": " sacro"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "Anni dopo: l'imperatore\nTeodosio macella\nuna città in rivolta.",
-        "prompt": "dark cinematic illustration, distant burning city at night seen from a hill, smoke columns, dark clouds, tiny silhouettes, ominous atmosphere, painterly digital art",
-        "umore": "orrore"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "Ambrogio gli sbarrò\nla porta della basilica:\n« qui non entra\nchi non fa penitenza ».",
-        "prompt": "dark cinematic illustration, a bishop blocking the huge doors of a basilica facing an armored emperor and his court, torchlight, confrontation, dramatic composition, painterly digital art",
-        "umore": "tensione"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "L'imperatore del mondo\naspettò otto mesi.\nPianse.\nChiese perdono.",
-        "prompt": "dark cinematic illustration, emperor kneeling in humility before an altar inside a dark cathedral, single candle, tears, gold and shadow, painterly digital art",
-        "umore": "pentimento"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "E da allora, davanti\nalla sua basilica,\nocche girano libere.\nVecchie, grigie, sacre.",
-        "prompt": "dark cinematic illustration, old geese walking proudly in a foggy milanese square at night beside basilica facade, warm lantern light, painterly digital art, whimsical gothic",
-        "umore": "rivelazione"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "A Milano l'oca non si mangia.\nE la storia dura da 1600 anni.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
-        "prompt": "dark cinematic illustration, close-up of a calm grey goose watching with intelligent eyes, candle flame reflected in its eye, dark background, painterly digital art, gothic portrait",
-        "umore": "finale"
-      }
-    ]
-  },
-  "dragagna": {
-    "titolo": "La dragagna che vinse l'Impero",
-    "caption": "🐉 Nel 1176 un esercito di città vinse l'esercito più forte del mondo.\nE sopra lo stendardo c'era un dragone. Femmina.\n\nFederico I Barbarossa, imperatore del Sacro Romano, scese a valle per sottomettere i comuni lombardi. Le città si unirono nella Lega: Milano in testa.\nUna profezia circolare — una donna errante — annunciò che una DRAGNA sarebbe uscita dalla mischia e che quel giorno sarebbe stato loro.\n\n29 maggio 1176, Legnano: il Carroccio in prima linea, gli arcieri, la fanteria. La cavalleria imperiale si infranse. Barbarossa fuggì lasciando armi e gloria.\nI milanesi cantarono: « Milano, libera ti ho veduta ».\n\nLa dragagna restò nello stemma della Lega. E a Milano ancora la cerchi: è nei libri di storia, sui portali, nellevia del centro.\n\nLegnano insegna: non serve essere più forti. Basta essere più convinti.\n\n💾 Salva questo post.\n➡️ Seguimi per la prossima leggenda di Milano.\n\n#milano #legnano #battagliadilegnano #storiemilanesi #dragagna #medioevo #storiaitaliana #curiosità #igmilano #visitmilan #darkitaly #loreurbane #comuni #legalombarda #libertà",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "Nel 1176 un esercito di città\nvinse l'esercito più forte\ndel mondo.\nCon un dragone addosso.",
-        "prompt": "dark cinematic illustration, a heraldic dragon banner raised above medieval infantry charging through fog, embers, dramatic backlight, teal and ember, painterly digital art",
-        "umore": "epico"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "Federico Barbarossa,\nimperatore del mondo,\naccecato dalla superbia,\nscese a valle.",
-        "prompt": "dark cinematic illustration, imposing emperor in ornate armor on a black horse, vast army behind him in a valley at dusk, storm clouds, dark fantasy, painterly digital art",
-        "umore": "minaccia"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "Le città lombarde si unirono:\nla Lega.\nMilano in testa.\nContro il mondo.",
-        "prompt": "dark cinematic illustration, representatives of free cities swearing an oath around a table in a torchlit hall, banners, solemn mood, painterly digital art, gothic",
-        "umore": "alleanza"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "Una profezia errante:\n« Una dragagna uscirà\ndalla mischia.\nE il giorno sarà vostro ».",
-        "prompt": "dark cinematic illustration, mysterious hooded wanderer pointing at a star over a battlefield plain at night, glowing serpent constellation, fog, painterly digital art, mystical",
-        "umore": "profezia"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "29 maggio 1176.\nLegnano.\nIl Carroccio in prima linea.",
-        "prompt": "dark cinematic illustration, medieval war cart with standard at the center of a battle line, dust, crossbows, dawn light breaking, epic wide shot, painterly digital art",
-        "umore": "tensione"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "Tra la polvere\ncomparì la dragagna\ndello stendardo della Lega.",
-        "prompt": "dark cinematic illustration, giant embroidered dragon on a banner appearing like a spectral beast above the melee, smoke and sparks, dramatic, painterly digital art, dark fantasy",
-        "umore": "battaglia"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "La cavalleria imperiale\nsi infranse.\nBarbarossa fuggì\nlasciando la sua gloria.",
-        "prompt": "dark cinematic illustration, broken imperial knights fleeing across a river at dawn, abandoned weapons and banners in mud, smoke, painterly digital art, cinematic",
-        "umore": "vittoria"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "I milanesi cantarono:\n« Milano, libera\n ti ho veduta ».",
-        "prompt": "dark cinematic illustration, joyful medieval citizens carrying a banner through city gates at sunrise, bells ringing, doves, warm light breaking the dark, painterly digital art",
-        "umore": "esultanza"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "La dragagna restò:\nnello stemma della Lega,\nnello stendardo dei comuni,\nper secoli.",
-        "prompt": "dark cinematic illustration, close-up of an ancient heraldic dragon on a weathered banner in a dim museum hall, spotlights, dust motes, painterly digital art",
-        "umore": "simbolo"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "E ancora oggi\nla cerchi a Milano:\nnei libri di storia,\nsui portali, nelle vie.",
-        "prompt": "dark cinematic illustration, ancient stone portal in a milanese alley with a carved dragon relief glowing faintly, night fog, lantern, painterly digital art, urban gothic",
-        "umore": "segreto"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "Legnano insegna:\nnon serve essere più forti.\nBasta essere più convinti.",
-        "prompt": "dark cinematic illustration, silhouette of a dragon over a modern milanese skyline at night, stars, city lights, sense of legacy across centuries, painterly digital art",
-        "umore": "rivelazione"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "Il dragone non è mai stato domato.\nAspetta solo il prossimo capitolo.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
-        "prompt": "dark cinematic illustration, a dragon's eye opening in darkness with ember reflection, mysterious, cinematic close-up, painterly digital art, gothic",
-        "umore": "finale"
-      }
-    ]
-  },
-  "cranio_ospedale": {
-    "titolo": "Il cranio murato",
-    "caption": "💀 C'è un cranio murato dentro l'Ospedale Maggiore di Milano.\nE per secoli nessuno lo toccò. Poi qualcuno lo spostò.\nE la leggenda non perdonò.\n\n1456: Francesco Sforza fonda il grande ospedale civico, uno dei primi complessi ospedalieri laici d'Europa. Ma l'architettura dell'epoca voleva un pegno: perché la casa della Vita nascesse, ci voleva la Morte.\nCosì, nella prima pietra d'angolo, murarono un cranio umano.\n\nPassarono i secoli. Poi arrivò la restaurazione, e la pietra fu aperta. L'uomo che prese il cranio e lo mise da parte — dicono i milanesi — non finì bene. E nemmeno chi gli succedette.\n\nIl cranio fu riportato, rimosso con precisione e preghiere.\nOggi dorme tra i mattoni originali e la memoria di Milano.\n\nPerché a Milano ogni palazzo ne nasconde una. E ogni muraglione,\nuna porta sigillata.\n\n💾 Salva questo post e(shared con chi abita sotto i navigli).\n➡️ Seguimi per la prossima storia.\n\n#milano #ospedalemaggiore #ca'depostelli #storiemilanesi #leggendeurbane #curiosità #storiaitaliana #igmilano #visitmilan #darkitaly #loreurbane #milanosera #esoterismo #milanoantica",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "C'è un cranio murato\nin un palazzo di Milano.\nE nessuno vuole toccarlo.",
-        "prompt": "dark cinematic illustration, a human skull resting on an ancient stone cornerstone in a dim hospital corridor, single candle, fog, eerie, painterly digital art",
-        "umore": "orrore"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "1456: Francesco Sforza\nfonda l'Ospedale Maggiore.\nUno dei primi complessi\nospedalieri laici d'Europa.",
-        "prompt": "dark cinematic illustration, renaissance hospital construction site at night, workers laying stones under torchlight, scaffolding, duke on horseback watching, painterly digital art",
-        "umore": "epico"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "Ma l'architettura dell'epoca\nvoleva un patto antico:\nla casa della Vita\nvoleva la Morte.",
-        "prompt": "dark cinematic illustration, ominous mason carving a strange symbol into a cornerstone, skull motif hidden in the carvings, shadowy figure watching, candlelight, painterly digital art",
-        "umore": "sinistro"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "Così, nella prima pietra,\nmurarono un cranio umano.\nLa Vita nasce\ndalla Morte.",
-        "prompt": "dark cinematic illustration, close-up of hands placing a human skull into a stone foundation, ritual candles around, smoke, dark ritual atmosphere, painterly digital art",
-        "umore": "rito"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "I secoli passarono.\nNessuno lo toccò.\nFinché arrivò\nla restaurazione.",
-        "prompt": "dark cinematic illustration, restoration workers with tools examining an old renaissance wall at night, lanterns, dust, sense of forbidden discovery, painterly digital art",
-        "umore": "sospetto"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "L'operaio scoperchiò\nla pietra. Trovò il cranio.\nLo prese in mano.\nLo mise da parte.",
-        "prompt": "dark cinematic illustration, a workman holding a skull under lantern light, frozen moment, other workers turning away in fear, dark corridor, painterly digital art",
-        "umore": "terrore"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "La leggenda dice:\nquell'uomo morì.\nE chi gli succedette\nconobbe la sfortuna.",
-        "prompt": "dark cinematic illustration, ghostly silhouette of a workman fading into fog in an empty hospital ward, candle flames bending toward him, dread, painterly digital art, gothic horror",
-        "umore": "maledizione"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "Il cranio fu riportato.\nRimosso con precisione\ne con le preghiere.",
-        "prompt": "dark cinematic illustration, priests and masons re-sealing a stone with a skull, holy water and candles, solemn ritual, golden light against darkness, painterly digital art",
-        "umore": "espiazione"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "Oggi dorme in un angolo\ndell'Ospedale Maggiore,\ntra mattoni originali\ne la memoria.",
-        "prompt": "dark cinematic illustration, a small chapel corner in an old hospital with an ancient sealed cornerstone, soft candle glow, silence, painterly digital art, melancholic",
-        "umore": "quiete"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "Perché a Milano\nogni palazzo ne nasconde una.\nE ogni muraglione,\nuna porta sigillata.",
-        "prompt": "dark cinematic illustration, row of old milanese buildings at night with one window glowing oddly, fog, hints of hidden symbols on facades, painterly digital art, urban mystery",
-        "umore": "cupo"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "E tu, se entrassi\nnell'Ospedale Maggiore,\ntroveresti la pietra giusta?",
-        "prompt": "dark cinematic illustration, first-person view of a hand touching an old wall with a faint skull carving glowing beneath moss, night, lantern, painterly digital art",
-        "umore": "domanda"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "Alcune porte si aprono\nsolo se sai bussare.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima storia",
-        "prompt": "dark cinematic illustration, an ancient sealed doorway with a skull keystone, candle beside it, fog rolling out, ominous invitation, painterly digital art, gothic",
-        "umore": "finale"
-      }
-    ]
-  },
-  "ultima_cena": {
-    "titolo": "Il capolavoro che fallì (ed è per questo che è immortale)",
-    "caption": "🎨 Il dipinto più famoso del mondo è quasi un disastro tecnico.\nEd è proprio per questo che è immortale.\n\n1495: Leonardo accetta di dipingere l'Ultima Cena sulla parete della sala cappitoloare di Santa Maria delle Grazie. Il duca Ludovico il Moro lo sollecita.\nLeonardo non dipinge: studia. Passa giorni a fissare il muro, sparisce per settimane.\nI monaci si lamentano col duca: « non conclude, e si diverte a turbarci ».\n\nLeonardo inventa una miscela sua, su intonaco asciutto, per non ripetere l'errore degli affreschi. Il rischio: il colore si sfaldò quasi subito.\nGià nel 1500 la scena cominciava a cadere.\n\nGli studiosi hanno scoperto che il volto di Cristo è stato ridipinto almeno tre volte. E quel sorriso? Non è genio pianificato: è un tentativo corretto più volte.\n\nIl capolavoro più copiato della storia è nato da un esperimento chiesto a troppo in fretta.\n\nAlcune cose perfette non nascono mai. NASCONO perché qualcuno prova a rifare.\n\n💾 Salva questo post.\n➡️ Seguimi per la prossima storia di Milano.\n\n#milano #ultimacena #leonardo #leonardodavinci #storiemilanesi #storia_dellarte #rinascimento #santamariadellegrazie #curiosità #igmilano #visitmilan #milanoantica #leonardo #arte #fatto_storico",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "Il dipinto più famoso\ndel mondo è quasi un disastro.\nE per questo\nè immortale.",
-        "prompt": "dark cinematic illustration, the last supper mural on a cracked monastery wall in darkness, single candle illuminating fragments, dust, melancholic, painterly digital art",
-        "umore": "mistero"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "1495: Leonardo accetta\nla parete della sala\ncappitolare di Santa Maria\ndelle Grazie.",
-        "prompt": "dark cinematic illustration, renaissance painter with sketches standing before an empty refectory wall, monks watching, candlelight, gothic-renaissance interior, painterly digital art",
-        "umore": "iniziazione"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "Il duca Ludovico il Moro\nlo sollecita.\nLeonardo non dipinge:\nstudia.",
-        "prompt": "dark cinematic illustration, duke in rich renaissance clothes demanding work from a contemplative painter surrounded by notebooks, tension between ambition and genius, candlelit, painterly digital art",
-        "umore": "pressão"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "Leonardo passa giorni\na fissare il muro.\nPoi sparisce\nper settimane.",
-        "prompt": "dark cinematic illustration, empty monastery corridor at night with a lone candle still burning, sketch pages scattered, absence of the painter, moody, painterly digital art",
-        "umore": "assenza"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "I monaci si lamentano\ncol duca:\n« non conclude,\ne si diverte a turbarci ».",
-        "prompt": "dark cinematic illustration, monks complaining to a duke in a dark chapter hall, gossip and frustration, candle shadows, renaissance interior, painterly digital art",
-        "umore": "attrito"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "Leonardo inventa:\nnon olio, ma una miscela sua,\nsu intonaco asciutto.\nContro ogni regola.",
-        "prompt": "dark cinematic illustration, alchemist-like painter mixing pigments in a dim workshop, experimental bottles, smoke, obsessive genius atmosphere, painterly digital art",
-        "umore": "esperimento"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "Il rischio: il colore\nsi sfaldò quasi subito.\nGià nel 1500\nla scena cadeva.",
-        "prompt": "dark cinematic illustration, flaking paint fragments falling from an old mural in slow motion, crack details, dim light, time passing, painterly digital art, decay",
-        "umore": "decadimento"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "Gli studiosi hanno scoperto:\nil volto di Cristo\nè stato ridipinto\nalmeno tre volte.",
-        "prompt": "dark cinematic illustration, x-ray-like layered faces of christ ghosting through a mural, scientific analysis mood, candle and parchment, painterly digital art, mystery",
-        "umore": "rivélation"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "E quel sorriso? Non è genio\npianificato:\né un tentativo\ncorretto più volte.",
-        "prompt": "dark cinematic illustration, close-up of a painter's hand repainting a subtle smile on an old wall, brush suspended, candle flame, intimate, painterly digital art",
-        "umore": "intimità"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "Il capolavoro più copiato\ndella storia\nè nato da un esperimento\nchiesto a troppo in fretta.",
-        "prompt": "dark cinematic illustration, countless small copies of the last supper hanging in a dark gallery reaching to infinity, one original glowing faintly at the center, painterly digital art",
-        "umore": "eredità"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "Alcune cose perfette\nnon nascono mai.\nNascono perché qualcuno\nprova a rifare.",
-        "prompt": "dark cinematic illustration, a flawed but luminous painting standing out in a dark museum hall, spotlight, dust, quiet triumph, painterly digital art",
-        "umore": "rivelazione"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "L'Ultima Cena si sta perdendo\nDavanti ai tuoi occhi.\nEd è questa la sua gloria.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima storia",
-        "prompt": "dark cinematic illustration, a single candle before a fading mural in an empty refectory at night, visitors' silhouettes leaving, bittersweet, painterly digital art",
-        "umore": "finale"
-      }
-    ]
-  },
-  "moise": {
-    "titolo": "Il Moisè — il gigante di bronzo che conta i giorni di Milano",
-    "caption": "Piazza dei Mercanti, Milano.\n\nC'è un gigante di bronzo seduto che è lì da quasi ottocento anni.\nNon guarda il Duomo. Non guarda il Palazzo degli Anziani.\nGuarda la città. E secondo la leggenda, conta.\n\nLo chiamavano Megèna — \"la grande\". I milanesi lo vollero quando cominciarono a governare da soli, come risposta di bronzo all'Impero.\nUna leggenda dice che il suo bronzo venga da idoli pagani fusi: dentro il gigante, ci sarebbe il vecchio Dio dei romani, messa a tacere.\n\nIn mano non ha una spada. Ha una corno — o una clessidra, nessuno è mai d'accordo. Perché il Moisè non fa la guerra: Segna il tempo.\n\nE qui la cosa si fa seria: ogni peste, ogni incendio, ogni guerra, i milanesi giuravano di averla sentita arrivare da lui. Dicevano che a mezzanotte, quando le pietre del palazzo dormono, il gigante si sposta di un palmo verso il basso.\nE che quando scende l'ultimo gradino, Milano ha finito.\n\nNel 1569 lo rifusero, lo ripulirono, gli misero una corona di restauro. Ma il corno, no. Il corno non si ripara: si ascolta.\n\nOggi è seduto in mezzo ai tavolini dei bar, i turisti gli fanno le foto, nessuno lo vede davvero.\nForse è per questo che dorme da secoli. O forse si sta solo svegliando.\n\nTu crederesti in un gigante di bronzo? Scrivilo nei commenti. 🗿\n\n#milano #moise #pazzadeimercanti #storiemilanesi #medioevo #storiaitaliana #curiosità #igmilano #darkitaly #loreurbane #milanosera #duomo #affitticampanili",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "umore": "mistero",
-        "overlay": "In piazza dei Mercanti\nsiede un gigante\ndi bronzo da 800 anni.\nE sta contando.",
-        "prompt": "dark cinematic illustration, a giant seated bronze statue under medieval arcade at night, tiny cloaked silhouette below for scale, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "umore": "epico",
-        "overlay": "1250: Milano è libera.\nI comuni vogliono un simbolo.\nIl bronzo risponde.",
-        "prompt": "dark cinematic illustration, medieval craftsmen as distant silhouettes pouring molten bronze in a foundry at night, sparks and smoke, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "umore": "mistero",
-        "overlay": "Lo chiamavano Megèna:\n\"la grande\".\nRisposta di bronzo\nall'Impero.",
-        "prompt": "dark cinematic illustration, colossal bronze seated statue towering over tiny medieval townspeople silhouettes in a square at dusk, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "umore": "sveglio",
-        "overlay": "Una leggenda dice:\nquel bronzo viene da idoli pagani fusi.\nIl vecchio Dio,\nmesso a tacere.",
-        "prompt": "dark cinematic illustration, melted pagan bronze idols being poured into a mold, ghostly faces in the smoke, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "umore": "tensione",
-        "overlay": "In mano non ha una spada.\nHa un corno — o una clessidra.\nNon fa la guerra:\nsegna il tempo.",
-        "prompt": "dark cinematic illustration, close-up of a weathered bronze hand holding an ancient horn vessel, rain and fog, no human figure, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "umore": "orrore",
-        "overlay": "Ogni peste, ogni incendio,\nogni guerra:\ni milanesi giuravano\ndi averla sentita arrivare.",
-        "prompt": "dark cinematic illustration, plague masks and candles on a dark medieval street, distant hooded figure in fog, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "umore": "mistero",
-        "overlay": "Dicono che a mezzanotte,\nquando il palazzo dorme,\nil gigante scenda\ndi un palmo.",
-        "prompt": "dark cinematic illustration, a huge bronze statue one step lower than usual seen in a foggy empty square at midnight, no people, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "umore": "tensione",
-        "overlay": "E quando scende\nl'ultimo gradino?\nMilano ha finito.",
-        "prompt": "dark cinematic illustration, the last stone step of a statue pedestal glowing with embers in darkness, empty night square, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "umore": "epico",
-        "overlay": "Nel 1569 lo rifusero\ne gli misero una corona.\nMa il corno non si ripara:\nsi ascolta.",
-        "prompt": "dark cinematic illustration, Renaissance workmen as distant silhouettes repairing a colossal bronze statue with scaffolds and torches, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "umore": "malinconia",
-        "overlay": "Oggi è seduto\nfra i tavolini dei bar.\nI turisti gli fanno foto.\nNessuno lo vede davvero.",
-        "prompt": "dark cinematic illustration, modern cafe tables under a historic bronze giant statue at night seen from above, warm lights, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "umore": "orrore",
-        "overlay": "Forse dorme da secoli.\nO forse\nsi sta svegliando.",
-        "prompt": "dark cinematic illustration, the giant bronze statue's eyes glowing faintly in fog above an empty midnight square, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "umore": "mistero",
-        "overlay": "Crederesti in un gigante\ndi bronzo?\nScrivilo nei commenti.\n\nSALVA e CONDIVIDI",
-        "prompt": "dark cinematic illustration, a lone silhouette from behind looking up at a bronze giant under street lamps in the fog, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      }
-    ]
-  },
-  "re_magi": {
-    "titolo": "I Re Magi rubati — il furto che Milano non ha dimenticato",
-    "caption": "Nel 1162 un imperatore sfondò le mura di Milano.\nDistrusse la città, la bruciò, la cancellò dalle mappe del potere.\nMa non era venuto per le mura. Era venuto per le reliquie.\n\nNel 300 un migrante siriano, sant'Eustacio, aveva portato a Milano\nle reliquie dei tre Re Magi: la prima grande ricchezza spirituale\ndell'Occidente latino. Per otto secoli, Milano le custodì\nnell'antica basilica di Sant'Eustorgio.\n\nFederico Barbarossa le caricò su carri coperti\ne le portò via: prima in Franconia, poi a Costanza.\nLa città si ricostruì. I Re no.\n\nCi mise un secolo e un trattato di pace perché SOME tornassero.\nE ancora oggi, nella basilica, un affresco del Quattrocento\nli guarda arrivare: i Magi in fila, l'oro, l'orientalissimo corteggio,\ncome se ogni notte stessero ancora bussando alla porta.\n\nSulla torre della basilica, invece, un bassorilievo beffardo:\nun topo che insegue il gatto.\nI milanesi lo chiamano \"la torre della gatta\":\nl'ironia di chi ha perso la città\nma non ha perso il senso dell'assurdo.\n\nA Costanza, intanto, l'urna d'argento dei Re\nbrilla ancora nella cattedrale.\nAlcune stelle si sono rifiutate di tornare a casa.\n\nConoscevi questa storia? Condividila: Milano se la merita. 👑\n\n#milano #santeustorgio #barbarossa #remani #medioevo #storiaitaliana #curiosità #igmilano #darkitaly #loreurbane #milanosera #storia",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "umore": "tensione",
-        "overlay": "Nel 1162 un imperatore\nbruciò Milano.\nMa non era venuto\nper le mura.",
-        "prompt": "dark cinematic illustration, burning medieval city seen from a distant hill at night, smoke and embers, tiny soldier silhouettes at the walls, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "umore": "mistero",
-        "overlay": "Nel 300 un pellegrino siriano\nportò a Milano\nle reliquie dei Re Magi:\nla ricchezza dell'Occidente.",
-        "prompt": "dark cinematic illustration, a lone robed pilgrim silhouette walking a moonlit road toward a distant early Christian basilica, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "umore": "epico",
-        "overlay": "Sant'Eustorgio:\nuna delle basiliche\npiù antiche\ndel mondo occidentale.",
-        "prompt": "dark cinematic illustration, ancient romanесque basilica at night with candlelight inside an empty nave, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "umore": "maestà",
-        "overlay": "Per ottocento anni\nle reliquie furono\nil cuore spirituale\ndi Milano.",
-        "prompt": "dark cinematic illustration, ornate golden reliquary glowing in a dark church, candles and incense, no people, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "umore": "tensione",
-        "overlay": "1162: Federico Barbarossa\nassedierà Milano\nper cinque mesi.\nLa città resse.",
-        "prompt": "dark cinematic illustration, besieged medieval city at night with siege towers and catapults as silhouettes in the distance, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "umore": "orrore",
-        "overlay": "Poi le mura caddero.\nLa città fu rasa al suolo.\nChi la vide\nnon la riconobbe più.",
-        "prompt": "dark cinematic illustration, ruined medieval city in ashes and smoke at dawn, collapsed towers, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "umore": "orrore",
-        "overlay": "Ma l'imperatore\nnon voleva la città.\nVoleva i Re Magi.",
-        "prompt": "dark cinematic illustration, covered carts loaded with treasure being led away by torch-lit distant silhouettes through a ruined gate, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "umore": "malinconia",
-        "overlay": "Franconia. Poi Costanza.\nLa città si ricostruì.\nI Re, no.",
-        "prompt": "dark cinematic illustration, empty medieval square with a single candle on a broken altar, snow falling, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "umore": "speranza",
-        "overlay": "Ci mise un secolo\ne un trattato di pace\nper riportarli a casa.\nAnche solo in parte.",
-        "prompt": "dark cinematic illustration, procession of robed silhouettes carrying a golden reliquary through a city gate at dawn, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "umore": "ironia",
-        "overlay": "Sulla torre della basilica\ni milanesi misero\nun topo\nche insegue il gatto.",
-        "prompt": "dark cinematic illustration, medieval stone relief carving of a cat chasing a mouse on a tower wall lit by a single torch, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "umore": "mistero",
-        "overlay": "A Costanza l'urna d'argento\nbrilla ancora.\nAlcune stelle\nsi sono rifiutate\ndi tornare a casa.",
-        "prompt": "dark cinematic illustration, silver golden reliquary glowing in a gothic cathedral at night, stained glass light, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "umore": "mistero",
-        "overlay": "Conoscevi questa storia?\nCondividila:\nMilano se la merita.\n\nSALVA e CONDIVIDI",
-        "prompt": "dark cinematic illustration, three crowned silhouettes walking through fog toward a distant lit basilica seen from behind, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
-      }
-    ]
-  },
-  "biscione": {
-    "titolo": "Il Biscione — il serpente che non muore mai",
-    "caption": "🐍 Milano ha un serpente addosso da 700 anni.\n\nNel 1200 i Visconti salirono al potere con un simbolo maledetto: il biscione, un serpente che divora un uomo. Dicevano che il loro sangue fosse nato da un veleno antico, e che il serpente avrebbe protetto Milano… o l'avrebbe divorata.\n\nGian Galeazzo visconte diventò Duca di mezza Italia. Fu avvelenato con una mela. Il suo figlio morì di peste. Ma il biscione, no: il biscione sopravvisse a tutto. Ai Sforza, ai Borbone, e ancora oggi campeggia sugli stemmi, nei palazzi, nelle chiese della città.\n\nI milanesi dicono: \"Il tempo l'ha ucciso. Ma il biscione no.\"\n\n📍 La storia che hai appena letto è vera (quasi tutta).\n💾 Salva questo post e condivivilo con chi non conosce questa leggenda.\n➡️ Seguimi per la prossima leggenda di Milano.\n\n#milano #legendaurbane #storiemilanesi #biscione #visconti #duomodiomilano #castellosforzesco #leggendloumbana #curiosità #storiaitaliana #milanosera #igmilano #visitmilan #darkitaly #loreurbane",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "Milano ha un serpente.\nE nessuno sa quando morirà.",
-        "prompt": "dark cinematic illustration, a colossal spectral serpent made of black smoke coiled around the Milan Cathedral spires at night, moonlight, fog, gothic atmosphere, deep teal and ember-orange accents, dramatic rim lighting, painterly digital art, movie poster composition, medieval period, middle ages, period accurate, no anachronisms",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "Anno 1200.\nUna famiglia prende\nil controllo di Milano:\ni Visconti.",
-        "prompt": "dark cinematic illustration, medieval Italian knight in black armor holding a banner with a green serpent swallowing a man, torchlit stone street of medieval Milan, embers in the air, chiaroscuro lighting, painterly digital art",
-        "umore": "epico",
-        "epoca": "thirteenth century AD, medieval high middle ages"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "Il loro stemma:\nun serpente che divora un uomo.\n\"Viscuntius\" per i romani:\nveleno.",
-        "prompt": "dark cinematic illustration, heraldic coat of arms of a large green viper swallowing a human figure, carved in stone above an ancient gothic gate, torchlight, fog, dark fantasy, painterly digital art, moody teal shadows",
-        "umore": "cupo",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "1277: Ottone Visconti\nvince la guerra.\nIl serpente morde\ne Milano è sua.",
-        "prompt": "dark cinematic illustration, medieval battle before a fortified castle gate at dusk, banners with serpent emblem, cavalry charging, rain and smoke, dramatic sky, painterly digital art, cinematic wide shot",
-        "umore": "epico",
-        "epoca": "thirteenth century AD, medieval high middle ages, visconti era"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "1395: Gian Galeazzo\nè Duca di Mezza Italia.\nL'imperatore gli mette\nla corona sul capo.",
-        "prompt": "dark cinematic illustration, coronation scene in a gothic cathedral seen from behind, a crowd of small kneeling courtiers in dark cloaks as silhouettes in the foreground, an ornate serpent-motif throne raised far away on a stone dais, candles and stained glass light beams, gold and deep shadow, painterly digital art, late medieval / early renaissance period, period accurate, no anachronisms",
-        "umore": "maestoso",
-        "epoca": "late medieval / early renaissance period"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "Il potere esige un prezzo.\nOgni Visconti muore\ngiovane, o avvelenato.",
-        "prompt": "dark cinematic illustration, a medieval banquet hall at night, an untouched golden apple on a silver plate with mysterious smoke rising, candle shadows on stone walls, dark mystery atmosphere, painterly digital art",
-        "umore": "suspense",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "1402: la mela.\nGian Galeazzo muore\nper un morso.\nNessuno piange.",
-        "prompt": "dark cinematic illustration, close-up of a half-eaten poisoned apple on a dark table, a black-gloved hand withdrawing, candle flame reflection, single shaft of moonlight, ominous atmosphere, dark fairytale, painterly digital art, fifteenth century AD, early renaissance, period accurate, no anachronisms",
-        "umore": "horror",
-        "epoca": "fifteenth century AD, early renaissance"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "1447: Milano si ribella.\nCacciano i Visconti.\nIl serpente fugge\nnella notte.",
-        "prompt": "dark cinematic illustration, medieval Milanese citizens with torches storming a palace, a spectral serpent dissolving into black smoke fleeing into a stormy night sky over the city, dramatic backlight, painterly digital art",
-        "umore": "caos",
-        "epoca": "late medieval / early renaissance period"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "Ma il biscione non muore:\ncambia padrone.\nGli Sforza lo adottano.",
-        "prompt": "dark cinematic illustration, a new armored lord picking up a serpent banner from the ground in a ruined hall, dust in light beams, castle of Milan in background through window, dark renaissance atmosphere, painterly digital art",
-        "umore": "sospeso",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "Sforza, Borbone, Austria:\nimperi passano,\nil serpente resta.",
-        "prompt": "dark cinematic illustration, montage-like layered composition of different eras of Milan (medieval walls, renaissance fortress, modern skyline) merged in fog, a faint serpent silhouette spanning across the whole image, teal and amber, painterly digital art",
-        "umore": "epico",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "Oggi il biscione è ancora qui:\nsugli stemmi, sui palazzi,\nnelle case dei milanesi.",
-        "prompt": "dark cinematic illustration, modern Milan at night seen from above, rain reflections of neon lights, subtle green serpent constellation glowing in the clouds above the Duomo, moody cyber-noir, painterly digital art, medieval period, middle ages, period accurate, no anachronisms",
-        "umore": "rivelazione",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "I milanesi lo dicono da sempre:\n\"Il tempo ha vinto.\nMa il biscione no.\"\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
-        "prompt": "dark cinematic illustration, a massive stone wall in old Milan with a carved green serpent emblem glowing faintly in the dark, candle at the base, mysterious fog, cinematic close-up, painterly digital art, medieval period, middle ages, period accurate, no anachronisms",
-        "umore": "finale",
-        "epoca": "medieval period, middle ages"
-      }
-    ]
-  },
-  "santa_tecla_di_milano": {
-    "titolo": "Santa Tecla di Milano",
-    "slug": "santa_tecla_di_milano",
-    "caption": "TODO: caption Instagram",
-    "tavole": [
-      {
-        "n": 1,
-        "ruolo": "hook",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 2,
-        "ruolo": "setup",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 3,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 4,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 5,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 6,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 7,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 8,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 9,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 10,
-        "ruolo": "sviluppo",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 11,
-        "ruolo": "payoff",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      },
-      {
-        "n": 12,
-        "ruolo": "CTA",
-        "overlay": "TODO overlay",
-        "prompt": "TODO prompt",
-        "umore": "mistero",
-        "epoca": "medieval period, middle ages"
-      }
-    ]
-  }
+ "oca_ambrose": {
+  "titolo": "L'oca che zittì Milano",
+  "caption": "🪿 A Milano, davanti alla basilica di Sant'Ambroeus, ci sono oche.\nVivono libere. Nessuno le tocca. Nessuno le mangia.\nE la tradizione ha 1600 anni.\n\nIV secolo: Milano è capitale dell'Impero Romano. Un bambino, Ambrogio, diventa vescovo della città con una calma innaturale: eleggendolo, il popolo si zittì. La leggenda aggiunge un dettaglio: durante il suo battesimo un'oca svergognata non smetteva di starnazzare — finché Ambrogio la zittì con una parola.\n\nDa quel giorno, a Milano, l'oca è sacra.\n\nE la storia vera è ancora più forte: nel 390 l'imperatore Teodosio ordinò il massacro di una città in rivolta. Ambrogio gli sbarrò la porta della basilica: « qui non entra chi non fa penitenza ». L'imperatore del mondo attese otto mesi, pianse e chiese perdono.\n\nIl primo 'no' della storia occidentale: la coscienza contro il potere.\n\n💾 Salva e condividi con chi pensa che Milano sia solo moda.\n➡️ Seguimi per la prossima leggenda.\n\n#milano #santambroeus #storiemilanesi #legendaurbane #duomodiomilano #storia #curiosità #storiaitaliana #igmilano #visitmilan #milanosera #darkitaly #loreurbane #milanoantica",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "A Milano c'è una basilica\ndove le oche hanno diritto di asilo.\nE han ragione.",
+    "prompt": "dark cinematic illustration, flock of grey geese resting in a foggy square before an ancient italian basilica at night, candlelight, gothic atmosphere, deep teal shadows, ember accents, painterly digital art",
+    "umore": "mistero"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Milano, IV secolo.\nÈ la capitale dell'Impero.\nE un bambino sta per cambiare\nla storia della città.",
+    "prompt": "dark cinematic illustration, roman era milanese forum at dusk, marble columns, a mother carrying a small child toward a temple, torches, fog, painterly digital art, moody",
+    "umore": "antico"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Ambrogio cresce brillante:\nla parola è la sua arma.\nE Milano l'ha scelta.",
+    "prompt": "dark cinematic illustration, young scholar in roman tunic reading by candlelight in an ancient library of scrolls, warm glow, deep shadows, painterly digital art",
+    "umore": "sagio"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Anno 374: la città è in rivolta.\nIl popolo urla in piazza.\nDevono eleggere\nil nuovo vescovo.",
+    "prompt": "dark cinematic illustration, angry medieval crowd in a roman square raising torches and fists, tension, smoke, dramatic sky, teal and ember palette, painterly digital art",
+    "umore": "caos"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "Ma Ambrogio parla.\nE la piazza si zittisce\ncome per miracolo.",
+    "prompt": "dark cinematic illustration, a lone calm figure speaking on steps before a huge silent crowd at night, sudden shaft of light, hush atmosphere, painterly digital art",
+    "umore": "sospeso"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "La leggenda dice:\nun'oca starnazzava\nal suo battesimo.\nLui la zittì.",
+    "prompt": "dark cinematic illustration, a goose standing on a baptismal font beside candle flames, water reflections, soft glow, mystical atmosphere, painterly digital art, gothic",
+    "umore": "miracolo"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "Da quel giorno,\na Milano,\nl'oca è sacra.\nNessuno la tocca.",
+    "prompt": "dark cinematic illustration, sacred geese wandering among stone columns of a church courtyard, stained glass light, incense smoke, reverent mood, painterly digital art",
+    "umore": " sacro"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "Anni dopo: l'imperatore\nTeodosio macella\nuna città in rivolta.",
+    "prompt": "dark cinematic illustration, distant burning city at night seen from a hill, smoke columns, dark clouds, tiny silhouettes, ominous atmosphere, painterly digital art",
+    "umore": "orrore"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Ambrogio gli sbarrò\nla porta della basilica:\n« qui non entra\nchi non fa penitenza ».",
+    "prompt": "dark cinematic illustration, a bishop blocking the huge doors of a basilica facing an armored emperor and his court, torchlight, confrontation, dramatic composition, painterly digital art",
+    "umore": "tensione"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "L'imperatore del mondo\naspettò otto mesi.\nPianse.\nChiese perdono.",
+    "prompt": "dark cinematic illustration, emperor kneeling in humility before an altar inside a dark cathedral, single candle, tears, gold and shadow, painterly digital art",
+    "umore": "pentimento"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "E da allora, davanti\nalla sua basilica,\nocche girano libere.\nVecchie, grigie, sacre.",
+    "prompt": "dark cinematic illustration, old geese walking proudly in a foggy milanese square at night beside basilica facade, warm lantern light, painterly digital art, whimsical gothic",
+    "umore": "rivelazione"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "A Milano l'oca non si mangia.\nE la storia dura da 1600 anni.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
+    "prompt": "dark cinematic illustration, close-up of a calm grey goose watching with intelligent eyes, candle flame reflected in its eye, dark background, painterly digital art, gothic portrait",
+    "umore": "finale"
+   }
+  ]
+ },
+ "dragagna": {
+  "titolo": "La dragagna che vinse l'Impero",
+  "caption": "🐉 Nel 1176 un esercito di città vinse l'esercito più forte del mondo.\nE sopra lo stendardo c'era un dragone. Femmina.\n\nFederico I Barbarossa, imperatore del Sacro Romano, scese a valle per sottomettere i comuni lombardi. Le città si unirono nella Lega: Milano in testa.\nUna profezia circolare — una donna errante — annunciò che una DRAGNA sarebbe uscita dalla mischia e che quel giorno sarebbe stato loro.\n\n29 maggio 1176, Legnano: il Carroccio in prima linea, gli arcieri, la fanteria. La cavalleria imperiale si infranse. Barbarossa fuggì lasciando armi e gloria.\nI milanesi cantarono: « Milano, libera ti ho veduta ».\n\nLa dragagna restò nello stemma della Lega. E a Milano ancora la cerchi: è nei libri di storia, sui portali, nellevia del centro.\n\nLegnano insegna: non serve essere più forti. Basta essere più convinti.\n\n💾 Salva questo post.\n➡️ Seguimi per la prossima leggenda di Milano.\n\n#milano #legnano #battagliadilegnano #storiemilanesi #dragagna #medioevo #storiaitaliana #curiosità #igmilano #visitmilan #darkitaly #loreurbane #comuni #legalombarda #libertà",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Nel 1176 un esercito di città\nvinse l'esercito più forte\ndel mondo.\nCon un dragone addosso.",
+    "prompt": "dark cinematic illustration, a heraldic dragon banner raised above medieval infantry charging through fog, embers, dramatic backlight, teal and ember, painterly digital art",
+    "umore": "epico"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Federico Barbarossa,\nimperatore del mondo,\naccecato dalla superbia,\nscese a valle.",
+    "prompt": "dark cinematic illustration, imposing emperor in ornate armor on a black horse, vast army behind him in a valley at dusk, storm clouds, dark fantasy, painterly digital art",
+    "umore": "minaccia"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Le città lombarde si unirono:\nla Lega.\nMilano in testa.\nContro il mondo.",
+    "prompt": "dark cinematic illustration, representatives of free cities swearing an oath around a table in a torchlit hall, banners, solemn mood, painterly digital art, gothic",
+    "umore": "alleanza"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Una profezia errante:\n« Una dragagna uscirà\ndalla mischia.\nE il giorno sarà vostro ».",
+    "prompt": "dark cinematic illustration, mysterious hooded wanderer pointing at a star over a battlefield plain at night, glowing serpent constellation, fog, painterly digital art, mystical",
+    "umore": "profezia"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "29 maggio 1176.\nLegnano.\nIl Carroccio in prima linea.",
+    "prompt": "dark cinematic illustration, medieval war cart with standard at the center of a battle line, dust, crossbows, dawn light breaking, epic wide shot, painterly digital art",
+    "umore": "tensione"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Tra la polvere\ncomparì la dragagna\ndello stendardo della Lega.",
+    "prompt": "dark cinematic illustration, giant embroidered dragon on a banner appearing like a spectral beast above the melee, smoke and sparks, dramatic, painterly digital art, dark fantasy",
+    "umore": "battaglia"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "La cavalleria imperiale\nsi infranse.\nBarbarossa fuggì\nlasciando la sua gloria.",
+    "prompt": "dark cinematic illustration, broken imperial knights fleeing across a river at dawn, abandoned weapons and banners in mud, smoke, painterly digital art, cinematic",
+    "umore": "vittoria"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "I milanesi cantarono:\n« Milano, libera\n ti ho veduta ».",
+    "prompt": "dark cinematic illustration, joyful medieval citizens carrying a banner through city gates at sunrise, bells ringing, doves, warm light breaking the dark, painterly digital art",
+    "umore": "esultanza"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "La dragagna restò:\nnello stemma della Lega,\nnello stendardo dei comuni,\nper secoli.",
+    "prompt": "dark cinematic illustration, close-up of an ancient heraldic dragon on a weathered banner in a dim museum hall, spotlights, dust motes, painterly digital art",
+    "umore": "simbolo"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "E ancora oggi\nla cerchi a Milano:\nnei libri di storia,\nsui portali, nelle vie.",
+    "prompt": "dark cinematic illustration, ancient stone portal in a milanese alley with a carved dragon relief glowing faintly, night fog, lantern, painterly digital art, urban gothic",
+    "umore": "segreto"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "Legnano insegna:\nnon serve essere più forti.\nBasta essere più convinti.",
+    "prompt": "dark cinematic illustration, silhouette of a dragon over a modern milanese skyline at night, stars, city lights, sense of legacy across centuries, painterly digital art",
+    "umore": "rivelazione"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "Il dragone non è mai stato domato.\nAspetta solo il prossimo capitolo.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
+    "prompt": "dark cinematic illustration, a dragon's eye opening in darkness with ember reflection, mysterious, cinematic close-up, painterly digital art, gothic",
+    "umore": "finale"
+   }
+  ]
+ },
+ "cranio_ospedale": {
+  "titolo": "Il cranio murato",
+  "caption": "💀 C'è un cranio murato dentro l'Ospedale Maggiore di Milano.\nE per secoli nessuno lo toccò. Poi qualcuno lo spostò.\nE la leggenda non perdonò.\n\n1456: Francesco Sforza fonda il grande ospedale civico, uno dei primi complessi ospedalieri laici d'Europa. Ma l'architettura dell'epoca voleva un pegno: perché la casa della Vita nascesse, ci voleva la Morte.\nCosì, nella prima pietra d'angolo, murarono un cranio umano.\n\nPassarono i secoli. Poi arrivò la restaurazione, e la pietra fu aperta. L'uomo che prese il cranio e lo mise da parte — dicono i milanesi — non finì bene. E nemmeno chi gli succedette.\n\nIl cranio fu riportato, rimosso con precisione e preghiere.\nOggi dorme tra i mattoni originali e la memoria di Milano.\n\nPerché a Milano ogni palazzo ne nasconde una. E ogni muraglione,\nuna porta sigillata.\n\n💾 Salva questo post e(shared con chi abita sotto i navigli).\n➡️ Seguimi per la prossima storia.\n\n#milano #ospedalemaggiore #ca'depostelli #storiemilanesi #leggendeurbane #curiosità #storiaitaliana #igmilano #visitmilan #darkitaly #loreurbane #milanosera #esoterismo #milanoantica",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "C'è un cranio murato\nin un palazzo di Milano.\nE nessuno vuole toccarlo.",
+    "prompt": "dark cinematic illustration, a human skull resting on an ancient stone cornerstone in a dim hospital corridor, single candle, fog, eerie, painterly digital art",
+    "umore": "orrore"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "1456: Francesco Sforza\nfonda l'Ospedale Maggiore.\nUno dei primi complessi\nospedalieri laici d'Europa.",
+    "prompt": "dark cinematic illustration, renaissance hospital construction site at night, workers laying stones under torchlight, scaffolding, duke on horseback watching, painterly digital art",
+    "umore": "epico"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Ma l'architettura dell'epoca\nvoleva un patto antico:\nla casa della Vita\nvoleva la Morte.",
+    "prompt": "dark cinematic illustration, ominous mason carving a strange symbol into a cornerstone, skull motif hidden in the carvings, shadowy figure watching, candlelight, painterly digital art",
+    "umore": "sinistro"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Così, nella prima pietra,\nmurarono un cranio umano.\nLa Vita nasce\ndalla Morte.",
+    "prompt": "dark cinematic illustration, close-up of hands placing a human skull into a stone foundation, ritual candles around, smoke, dark ritual atmosphere, painterly digital art",
+    "umore": "rito"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "I secoli passarono.\nNessuno lo toccò.\nFinché arrivò\nla restaurazione.",
+    "prompt": "dark cinematic illustration, restoration workers with tools examining an old renaissance wall at night, lanterns, dust, sense of forbidden discovery, painterly digital art",
+    "umore": "sospetto"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "L'operaio scoperchiò\nla pietra. Trovò il cranio.\nLo prese in mano.\nLo mise da parte.",
+    "prompt": "dark cinematic illustration, a workman holding a skull under lantern light, frozen moment, other workers turning away in fear, dark corridor, painterly digital art",
+    "umore": "terrore"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "La leggenda dice:\nquell'uomo morì.\nE chi gli succedette\nconobbe la sfortuna.",
+    "prompt": "dark cinematic illustration, ghostly silhouette of a workman fading into fog in an empty hospital ward, candle flames bending toward him, dread, painterly digital art, gothic horror",
+    "umore": "maledizione"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "Il cranio fu riportato.\nRimosso con precisione\ne con le preghiere.",
+    "prompt": "dark cinematic illustration, priests and masons re-sealing a stone with a skull, holy water and candles, solemn ritual, golden light against darkness, painterly digital art",
+    "umore": "espiazione"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Oggi dorme in un angolo\ndell'Ospedale Maggiore,\ntra mattoni originali\ne la memoria.",
+    "prompt": "dark cinematic illustration, a small chapel corner in an old hospital with an ancient sealed cornerstone, soft candle glow, silence, painterly digital art, melancholic",
+    "umore": "quiete"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "Perché a Milano\nogni palazzo ne nasconde una.\nE ogni muraglione,\nuna porta sigillata.",
+    "prompt": "dark cinematic illustration, row of old milanese buildings at night with one window glowing oddly, fog, hints of hidden symbols on facades, painterly digital art, urban mystery",
+    "umore": "cupo"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "E tu, se entrassi\nnell'Ospedale Maggiore,\ntroveresti la pietra giusta?",
+    "prompt": "dark cinematic illustration, first-person view of a hand touching an old wall with a faint skull carving glowing beneath moss, night, lantern, painterly digital art",
+    "umore": "domanda"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "Alcune porte si aprono\nsolo se sai bussare.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima storia",
+    "prompt": "dark cinematic illustration, an ancient sealed doorway with a skull keystone, candle beside it, fog rolling out, ominous invitation, painterly digital art, gothic",
+    "umore": "finale"
+   }
+  ]
+ },
+ "ultima_cena": {
+  "titolo": "Il capolavoro che fallì (ed è per questo che è immortale)",
+  "caption": "🎨 Il dipinto più famoso del mondo è quasi un disastro tecnico.\nEd è proprio per questo che è immortale.\n\n1495: Leonardo accetta di dipingere l'Ultima Cena sulla parete della sala cappitoloare di Santa Maria delle Grazie. Il duca Ludovico il Moro lo sollecita.\nLeonardo non dipinge: studia. Passa giorni a fissare il muro, sparisce per settimane.\nI monaci si lamentano col duca: « non conclude, e si diverte a turbarci ».\n\nLeonardo inventa una miscela sua, su intonaco asciutto, per non ripetere l'errore degli affreschi. Il rischio: il colore si sfaldò quasi subito.\nGià nel 1500 la scena cominciava a cadere.\n\nGli studiosi hanno scoperto che il volto di Cristo è stato ridipinto almeno tre volte. E quel sorriso? Non è genio pianificato: è un tentativo corretto più volte.\n\nIl capolavoro più copiato della storia è nato da un esperimento chiesto a troppo in fretta.\n\nAlcune cose perfette non nascono mai. NASCONO perché qualcuno prova a rifare.\n\n💾 Salva questo post.\n➡️ Seguimi per la prossima storia di Milano.\n\n#milano #ultimacena #leonardo #leonardodavinci #storiemilanesi #storia_dellarte #rinascimento #santamariadellegrazie #curiosità #igmilano #visitmilan #milanoantica #leonardo #arte #fatto_storico",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Il dipinto più famoso\ndel mondo è quasi un disastro.\nE per questo\nè immortale.",
+    "prompt": "dark cinematic illustration, the last supper mural on a cracked monastery wall in darkness, single candle illuminating fragments, dust, melancholic, painterly digital art",
+    "umore": "mistero"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "1495: Leonardo accetta\nla parete della sala\ncappitolare di Santa Maria\ndelle Grazie.",
+    "prompt": "dark cinematic illustration, renaissance painter with sketches standing before an empty refectory wall, monks watching, candlelight, gothic-renaissance interior, painterly digital art",
+    "umore": "iniziazione"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Il duca Ludovico il Moro\nlo sollecita.\nLeonardo non dipinge:\nstudia.",
+    "prompt": "dark cinematic illustration, duke in rich renaissance clothes demanding work from a contemplative painter surrounded by notebooks, tension between ambition and genius, candlelit, painterly digital art",
+    "umore": "pressão"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "Leonardo passa giorni\na fissare il muro.\nPoi sparisce\nper settimane.",
+    "prompt": "dark cinematic illustration, empty monastery corridor at night with a lone candle still burning, sketch pages scattered, absence of the painter, moody, painterly digital art",
+    "umore": "assenza"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "I monaci si lamentano\ncol duca:\n« non conclude,\ne si diverte a turbarci ».",
+    "prompt": "dark cinematic illustration, monks complaining to a duke in a dark chapter hall, gossip and frustration, candle shadows, renaissance interior, painterly digital art",
+    "umore": "attrito"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Leonardo inventa:\nnon olio, ma una miscela sua,\nsu intonaco asciutto.\nContro ogni regola.",
+    "prompt": "dark cinematic illustration, alchemist-like painter mixing pigments in a dim workshop, experimental bottles, smoke, obsessive genius atmosphere, painterly digital art",
+    "umore": "esperimento"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "Il rischio: il colore\nsi sfaldò quasi subito.\nGià nel 1500\nla scena cadeva.",
+    "prompt": "dark cinematic illustration, flaking paint fragments falling from an old mural in slow motion, crack details, dim light, time passing, painterly digital art, decay",
+    "umore": "decadimento"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "Gli studiosi hanno scoperto:\nil volto di Cristo\nè stato ridipinto\nalmeno tre volte.",
+    "prompt": "dark cinematic illustration, x-ray-like layered faces of christ ghosting through a mural, scientific analysis mood, candle and parchment, painterly digital art, mystery",
+    "umore": "rivélation"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "E quel sorriso? Non è genio\npianificato:\né un tentativo\ncorretto più volte.",
+    "prompt": "dark cinematic illustration, close-up of a painter's hand repainting a subtle smile on an old wall, brush suspended, candle flame, intimate, painterly digital art",
+    "umore": "intimità"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "Il capolavoro più copiato\ndella storia\nè nato da un esperimento\nchiesto a troppo in fretta.",
+    "prompt": "dark cinematic illustration, countless small copies of the last supper hanging in a dark gallery reaching to infinity, one original glowing faintly at the center, painterly digital art",
+    "umore": "eredità"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "Alcune cose perfette\nnon nascono mai.\nNascono perché qualcuno\nprova a rifare.",
+    "prompt": "dark cinematic illustration, a flawed but luminous painting standing out in a dark museum hall, spotlight, dust, quiet triumph, painterly digital art",
+    "umore": "rivelazione"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "L'Ultima Cena si sta perdendo\nDavanti ai tuoi occhi.\nEd è questa la sua gloria.\n\nSALVA e CONDIVIDI\nSeguimi per la prossima storia",
+    "prompt": "dark cinematic illustration, a single candle before a fading mural in an empty refectory at night, visitors' silhouettes leaving, bittersweet, painterly digital art",
+    "umore": "finale"
+   }
+  ]
+ },
+ "moise": {
+  "titolo": "Il Moisè — il gigante di bronzo che conta i giorni di Milano",
+  "caption": "Piazza dei Mercanti, Milano.\n\nC'è un gigante di bronzo seduto che è lì da quasi ottocento anni.\nNon guarda il Duomo. Non guarda il Palazzo degli Anziani.\nGuarda la città. E secondo la leggenda, conta.\n\nLo chiamavano Megèna — \"la grande\". I milanesi lo vollero quando cominciarono a governare da soli, come risposta di bronzo all'Impero.\nUna leggenda dice che il suo bronzo venga da idoli pagani fusi: dentro il gigante, ci sarebbe il vecchio Dio dei romani, messa a tacere.\n\nIn mano non ha una spada. Ha una corno — o una clessidra, nessuno è mai d'accordo. Perché il Moisè non fa la guerra: Segna il tempo.\n\nE qui la cosa si fa seria: ogni peste, ogni incendio, ogni guerra, i milanesi giuravano di averla sentita arrivare da lui. Dicevano che a mezzanotte, quando le pietre del palazzo dormono, il gigante si sposta di un palmo verso il basso.\nE che quando scende l'ultimo gradino, Milano ha finito.\n\nNel 1569 lo rifusero, lo ripulirono, gli misero una corona di restauro. Ma il corno, no. Il corno non si ripara: si ascolta.\n\nOggi è seduto in mezzo ai tavolini dei bar, i turisti gli fanno le foto, nessuno lo vede davvero.\nForse è per questo che dorme da secoli. O forse si sta solo svegliando.\n\nTu crederesti in un gigante di bronzo? Scrivilo nei commenti. 🗿\n\n#milano #moise #pazzadeimercanti #storiemilanesi #medioevo #storiaitaliana #curiosità #igmilano #darkitaly #loreurbane #milanosera #duomo #affitticampanili",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "umore": "mistero",
+    "overlay": "In piazza dei Mercanti\nsiede un gigante\ndi bronzo da 800 anni.\nE sta contando.",
+    "prompt": "dark cinematic illustration, a giant seated bronze statue under medieval arcade at night, tiny cloaked silhouette below for scale, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "umore": "epico",
+    "overlay": "1250: Milano è libera.\nI comuni vogliono un simbolo.\nIl bronzo risponde.",
+    "prompt": "dark cinematic illustration, medieval craftsmen as distant silhouettes pouring molten bronze in a foundry at night, sparks and smoke, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "umore": "mistero",
+    "overlay": "Lo chiamavano Megèna:\n\"la grande\".\nRisposta di bronzo\nall'Impero.",
+    "prompt": "dark cinematic illustration, colossal bronze seated statue towering over tiny medieval townspeople silhouettes in a square at dusk, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "umore": "sveglio",
+    "overlay": "Una leggenda dice:\nquel bronzo viene da idoli pagani fusi.\nIl vecchio Dio,\nmesso a tacere.",
+    "prompt": "dark cinematic illustration, melted pagan bronze idols being poured into a mold, ghostly faces in the smoke, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "umore": "tensione",
+    "overlay": "In mano non ha una spada.\nHa un corno — o una clessidra.\nNon fa la guerra:\nsegna il tempo.",
+    "prompt": "dark cinematic illustration, close-up of a weathered bronze hand holding an ancient horn vessel, rain and fog, no human figure, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "umore": "orrore",
+    "overlay": "Ogni peste, ogni incendio,\nogni guerra:\ni milanesi giuravano\ndi averla sentita arrivare.",
+    "prompt": "dark cinematic illustration, plague masks and candles on a dark medieval street, distant hooded figure in fog, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "umore": "mistero",
+    "overlay": "Dicono che a mezzanotte,\nquando il palazzo dorme,\nil gigante scenda\ndi un palmo.",
+    "prompt": "dark cinematic illustration, a huge bronze statue one step lower than usual seen in a foggy empty square at midnight, no people, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "umore": "tensione",
+    "overlay": "E quando scende\nl'ultimo gradino?\nMilano ha finito.",
+    "prompt": "dark cinematic illustration, the last stone step of a statue pedestal glowing with embers in darkness, empty night square, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "umore": "epico",
+    "overlay": "Nel 1569 lo rifusero\ne gli misero una corona.\nMa il corno non si ripara:\nsi ascolta.",
+    "prompt": "dark cinematic illustration, Renaissance workmen as distant silhouettes repairing a colossal bronze statue with scaffolds and torches, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "umore": "malinconia",
+    "overlay": "Oggi è seduto\nfra i tavolini dei bar.\nI turisti gli fanno foto.\nNessuno lo vede davvero.",
+    "prompt": "dark cinematic illustration, modern cafe tables under a historic bronze giant statue at night seen from above, warm lights, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "umore": "orrore",
+    "overlay": "Forse dorme da secoli.\nO forse\nsi sta svegliando.",
+    "prompt": "dark cinematic illustration, the giant bronze statue's eyes glowing faintly in fog above an empty midnight square, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "umore": "mistero",
+    "overlay": "Crederesti in un gigante\ndi bronzo?\nScrivilo nei commenti.\n\nSALVA e CONDIVIDI",
+    "prompt": "dark cinematic illustration, a lone silhouette from behind looking up at a bronze giant under street lamps in the fog, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   }
+  ]
+ },
+ "re_magi": {
+  "titolo": "I Re Magi rubati — il furto che Milano non ha dimenticato",
+  "caption": "Nel 1162 un imperatore sfondò le mura di Milano.\nDistrusse la città, la bruciò, la cancellò dalle mappe del potere.\nMa non era venuto per le mura. Era venuto per le reliquie.\n\nNel 300 un migrante siriano, sant'Eustacio, aveva portato a Milano\nle reliquie dei tre Re Magi: la prima grande ricchezza spirituale\ndell'Occidente latino. Per otto secoli, Milano le custodì\nnell'antica basilica di Sant'Eustorgio.\n\nFederico Barbarossa le caricò su carri coperti\ne le portò via: prima in Franconia, poi a Costanza.\nLa città si ricostruì. I Re no.\n\nCi mise un secolo e un trattato di pace perché SOME tornassero.\nE ancora oggi, nella basilica, un affresco del Quattrocento\nli guarda arrivare: i Magi in fila, l'oro, l'orientalissimo corteggio,\ncome se ogni notte stessero ancora bussando alla porta.\n\nSulla torre della basilica, invece, un bassorilievo beffardo:\nun topo che insegue il gatto.\nI milanesi lo chiamano \"la torre della gatta\":\nl'ironia di chi ha perso la città\nma non ha perso il senso dell'assurdo.\n\nA Costanza, intanto, l'urna d'argento dei Re\nbrilla ancora nella cattedrale.\nAlcune stelle si sono rifiutate di tornare a casa.\n\nConoscevi questa storia? Condividila: Milano se la merita. 👑\n\n#milano #santeustorgio #barbarossa #remani #medioevo #storiaitaliana #curiosità #igmilano #darkitaly #loreurbane #milanosera #storia",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "umore": "tensione",
+    "overlay": "Nel 1162 un imperatore\nbruciò Milano.\nMa non era venuto\nper le mura.",
+    "prompt": "dark cinematic illustration, burning medieval city seen from a distant hill at night, smoke and embers, tiny soldier silhouettes at the walls, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "umore": "mistero",
+    "overlay": "Nel 300 un pellegrino siriano\nportò a Milano\nle reliquie dei Re Magi:\nla ricchezza dell'Occidente.",
+    "prompt": "dark cinematic illustration, a lone robed pilgrim silhouette walking a moonlit road toward a distant early Christian basilica, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "umore": "epico",
+    "overlay": "Sant'Eustorgio:\nuna delle basiliche\npiù antiche\ndel mondo occidentale.",
+    "prompt": "dark cinematic illustration, ancient romanесque basilica at night with candlelight inside an empty nave, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "umore": "maestà",
+    "overlay": "Per ottocento anni\nle reliquie furono\nil cuore spirituale\ndi Milano.",
+    "prompt": "dark cinematic illustration, ornate golden reliquary glowing in a dark church, candles and incense, no people, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "umore": "tensione",
+    "overlay": "1162: Federico Barbarossa\nassedierà Milano\nper cinque mesi.\nLa città resse.",
+    "prompt": "dark cinematic illustration, besieged medieval city at night with siege towers and catapults as silhouettes in the distance, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "umore": "orrore",
+    "overlay": "Poi le mura caddero.\nLa città fu rasa al suolo.\nChi la vide\nnon la riconobbe più.",
+    "prompt": "dark cinematic illustration, ruined medieval city in ashes and smoke at dawn, collapsed towers, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "umore": "orrore",
+    "overlay": "Ma l'imperatore\nnon voleva la città.\nVoleva i Re Magi.",
+    "prompt": "dark cinematic illustration, covered carts loaded with treasure being led away by torch-lit distant silhouettes through a ruined gate, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "umore": "malinconia",
+    "overlay": "Franconia. Poi Costanza.\nLa città si ricostruì.\nI Re, no.",
+    "prompt": "dark cinematic illustration, empty medieval square with a single candle on a broken altar, snow falling, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "umore": "speranza",
+    "overlay": "Ci mise un secolo\ne un trattato di pace\nper riportarli a casa.\nAnche solo in parte.",
+    "prompt": "dark cinematic illustration, procession of robed silhouettes carrying a golden reliquary through a city gate at dawn, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "umore": "ironia",
+    "overlay": "Sulla torre della basilica\ni milanesi misero\nun topo\nche insegue il gatto.",
+    "prompt": "dark cinematic illustration, medieval stone relief carving of a cat chasing a mouse on a tower wall lit by a single torch, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "umore": "mistero",
+    "overlay": "A Costanza l'urna d'argento\nbrilla ancora.\nAlcune stelle\nsi sono rifiutate\ndi tornare a casa.",
+    "prompt": "dark cinematic illustration, silver golden reliquary glowing in a gothic cathedral at night, stained glass light, no figures, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "umore": "mistero",
+    "overlay": "Conoscevi questa storia?\nCondividila:\nMilano se la merita.\n\nSALVA e CONDIVIDI",
+    "prompt": "dark cinematic illustration, three crowned silhouettes walking through fog toward a distant lit basilica seen from behind, dark cinematic gothic illustration, night, fog, embers, deep teal shadows with ember-orange accents, painterly digital art"
+   }
+  ]
+ },
+ "biscione": {
+  "titolo": "Il Biscione — il serpente che non muore mai",
+  "caption": "🐍 Milano ha un serpente addosso da 700 anni.\n\nNel 1200 i Visconti salirono al potere con un simbolo maledetto: il biscione, un serpente che divora un uomo. Dicevano che il loro sangue fosse nato da un veleno antico, e che il serpente avrebbe protetto Milano… o l'avrebbe divorata.\n\nGian Galeazzo visconte diventò Duca di mezza Italia. Fu avvelenato con una mela. Il suo figlio morì di peste. Ma il biscione, no: il biscione sopravvisse a tutto. Ai Sforza, ai Borbone, e ancora oggi campeggia sugli stemmi, nei palazzi, nelle chiese della città.\n\nI milanesi dicono: \"Il tempo l'ha ucciso. Ma il biscione no.\"\n\n📍 La storia che hai appena letto è vera (quasi tutta).\n💾 Salva questo post e condivivilo con chi non conosce questa leggenda.\n➡️ Seguimi per la prossima leggenda di Milano.\n\n#milano #legendaurbane #storiemilanesi #biscione #visconti #duomodiomilano #castellosforzesco #leggendloumbana #curiosità #storiaitaliana #milanosera #igmilano #visitmilan #darkitaly #loreurbane",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Milano ha un serpente.\nE nessuno sa quando morirà.",
+    "prompt": "dark cinematic illustration, a colossal spectral serpent made of black smoke coiled around the Milan Cathedral spires at night, moonlight, fog, gothic atmosphere, deep teal and ember-orange accents, dramatic rim lighting, painterly digital art, movie poster composition, medieval period, middle ages, period accurate, no anachronisms",
+    "umore": "mistero",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Anno 1200.\nUna famiglia prende\nil controllo di Milano:\ni Visconti.",
+    "prompt": "dark cinematic illustration, medieval Italian knight in black armor holding a banner with a green serpent swallowing a man, torchlit stone street of medieval Milan, embers in the air, chiaroscuro lighting, painterly digital art",
+    "umore": "epico",
+    "epoca": "thirteenth century AD, medieval high middle ages"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Il loro stemma:\nun serpente che divora un uomo.\n\"Viscuntius\" per i romani:\nveleno.",
+    "prompt": "dark cinematic illustration, heraldic coat of arms of a large green viper swallowing a human figure, carved in stone above an ancient gothic gate, torchlight, fog, dark fantasy, painterly digital art, moody teal shadows",
+    "umore": "cupo",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "1277: Ottone Visconti\nvince la guerra.\nIl serpente morde\ne Milano è sua.",
+    "prompt": "dark cinematic illustration, medieval battle before a fortified castle gate at dusk, banners with serpent emblem, cavalry charging, rain and smoke, dramatic sky, painterly digital art, cinematic wide shot",
+    "umore": "epico",
+    "epoca": "thirteenth century AD, medieval high middle ages, visconti era"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "1395: Gian Galeazzo\nè Duca di Mezza Italia.\nL'imperatore gli mette\nla corona sul capo.",
+    "prompt": "dark cinematic illustration, coronation scene in a gothic cathedral seen from behind, a crowd of small kneeling courtiers in dark cloaks as silhouettes in the foreground, an ornate serpent-motif throne raised far away on a stone dais, candles and stained glass light beams, gold and deep shadow, painterly digital art, late medieval / early renaissance period, period accurate, no anachronisms",
+    "umore": "maestoso",
+    "epoca": "late medieval / early renaissance period"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Il potere esige un prezzo.\nOgni Visconti muore\ngiovane, o avvelenato.",
+    "prompt": "dark cinematic illustration, a medieval banquet hall at night, an untouched golden apple on a silver plate with mysterious smoke rising, candle shadows on stone walls, dark mystery atmosphere, painterly digital art",
+    "umore": "suspense",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "1402: la mela.\nGian Galeazzo muore\nper un morso.\nNessuno piange.",
+    "prompt": "dark cinematic illustration, close-up of a half-eaten poisoned apple on a dark table, a black-gloved hand withdrawing, candle flame reflection, single shaft of moonlight, ominous atmosphere, dark fairytale, painterly digital art, fifteenth century AD, early renaissance, period accurate, no anachronisms",
+    "umore": "horror",
+    "epoca": "fifteenth century AD, early renaissance"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "1447: Milano si ribella.\nCacciano i Visconti.\nIl serpente fugge\nnella notte.",
+    "prompt": "dark cinematic illustration, medieval Milanese citizens with torches storming a palace, a spectral serpent dissolving into black smoke fleeing into a stormy night sky over the city, dramatic backlight, painterly digital art",
+    "umore": "caos",
+    "epoca": "late medieval / early renaissance period"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Ma il biscione non muore:\ncambia padrone.\nGli Sforza lo adottano.",
+    "prompt": "dark cinematic illustration, a new armored lord picking up a serpent banner from the ground in a ruined hall, dust in light beams, castle of Milan in background through window, dark renaissance atmosphere, painterly digital art",
+    "umore": "sospeso",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "Sforza, Borbone, Austria:\nimperi passano,\nil serpente resta.",
+    "prompt": "dark cinematic illustration, montage-like layered composition of different eras of Milan (medieval walls, renaissance fortress, modern skyline) merged in fog, a faint serpent silhouette spanning across the whole image, teal and amber, painterly digital art",
+    "umore": "epico",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "Oggi il biscione è ancora qui:\nsugli stemmi, sui palazzi,\nnelle case dei milanesi.",
+    "prompt": "dark cinematic illustration, modern Milan at night seen from above, rain reflections of neon lights, subtle green serpent constellation glowing in the clouds above the Duomo, moody cyber-noir, painterly digital art, medieval period, middle ages, period accurate, no anachronisms",
+    "umore": "rivelazione",
+    "epoca": "medieval period, middle ages"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "I milanesi lo dicono da sempre:\n\"Il tempo ha vinto.\nMa il biscione no.\"\n\nSALVA e CONDIVIDI\nSeguimi per la prossima leggenda",
+    "prompt": "dark cinematic illustration, a massive stone wall in old Milan with a carved green serpent emblem glowing faintly in the dark, candle at the base, mysterious fog, cinematic close-up, painterly digital art, medieval period, middle ages, period accurate, no anachronisms",
+    "umore": "finale",
+    "epoca": "medieval period, middle ages"
+   }
+  ]
+ },
+ "santa_tecla_di_milano": {
+  "titolo": "Il segreto sotto il Duomo",
+  "caption": "Sotto le fondamenta del Duomo di Milano giace il cuore religioso della città: la Basilica di Santa Tecla, demolita per far posto alla cattedrale che conosciamo oggi. ⛪️📜 Seguimi per la prossima leggenda di Milano.",
+  "tavole": [
+   {
+    "n": 1,
+    "ruolo": "hook",
+    "overlay": "Sotto il Duomo giacciono i resti della basilica di Santa Tecla",
+    "prompt": "wide shot, an ancient stone basilica with arched entrances located in a crowded medieval square, dramatic lighting",
+    "soggetto": "the Basilica of Santa Tecla",
+    "umore": "mistero",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 2,
+    "ruolo": "setup",
+    "overlay": "Era la cattedrale estiva, cuore religioso dell'antica Milano",
+    "prompt": "medium shot, a group of men and women in medieval clothing praying inside an old stone church, dim candlelight",
+    "soggetto": "the ancient religious heart of Milan",
+    "umore": "maestoso",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 3,
+    "ruolo": "sviluppo",
+    "overlay": "Nel 1386 il crollo del campanile distrusse l'equilibrio della città",
+    "prompt": "wide shot, a broken stone bell tower partially fallen among debris in a medieval city square, smoke and dust",
+    "soggetto": "a collapsed bell tower",
+    "umore": "caos",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 4,
+    "ruolo": "sviluppo",
+    "overlay": "L'arcivescovo Antonio da Saluzzo promosse una ricostruzione monumentale",
+    "prompt": "medium shot, a man in his 50s wearing bishop robes pointing towards a construction site, determined expression",
+    "soggetto": "a man named Antonio da Saluzzo",
+    "umore": "epico",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 5,
+    "ruolo": "sviluppo",
+    "overlay": "Gian Galeazzo Visconti impose un progetto per celebrare la sua dinastia",
+    "prompt": "medium shot, a man in his 30s wearing noble velvet clothes looking at large architectural parchment scrolls",
+    "soggetto": "a man named Gian Galeazzo Visconti",
+    "umore": "maestoso",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 6,
+    "ruolo": "sviluppo",
+    "overlay": "Il marmo di Candoglia arrivava esente da tasse, marchiato AUF",
+    "prompt": "medium shot, workers moving large white marble blocks marked with the letters AUF, heavy construction site",
+    "soggetto": "blocks of Candoglia marble",
+    "umore": "epico",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 7,
+    "ruolo": "sviluppo",
+    "overlay": "Nel 1388 Simone d'Orsenigo guidò i primi lavori sui muri perimetrali",
+    "prompt": "medium shot, a man in his 40s holding a compass and measuring tools near thick stone walls under construction",
+    "soggetto": "a man named Simone d'Orsenigo",
+    "umore": "suspense",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 8,
+    "ruolo": "sviluppo",
+    "overlay": "Architetti stranieri e maestranze lombarde si scontrarono in cantiere",
+    "prompt": "medium shot, a man in his 40s with northern features arguing with a group of Italian men in their 30s on a scaffold",
+    "soggetto": "foreign architects and local workers",
+    "umore": "caos",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 9,
+    "ruolo": "sviluppo",
+    "overlay": "Il matematico Gabriele Stornaloco calcolò la stabilità con diagrammi geometrici",
+    "prompt": "medium shot, a man in his 50s drawing complex geometric and cosmological diagrams on a large table",
+    "soggetto": "a man named Gabriele Stornaloco",
+    "umore": "rivelazione",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 10,
+    "ruolo": "sviluppo",
+    "overlay": "Visconti voleva trasformare il Duomo nel pantheon della sua famiglia",
+    "prompt": "medium shot, Gian Galeazzo Visconti in his 30s, wearing noble velvet clothes, designing a grand family tomb inside a massive cathedral hall, heavy shadows, cinematic lighting",
+    "soggetto": "Gian Galeazzo Visconti planning a funerary monument",
+    "umore": "cupo",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 11,
+    "ruolo": "payoff",
+    "overlay": "I milanesi si opposero ferocemente per difendere la propria autonomia",
+    "prompt": "medium shot, a group of men and women in their 30s looking defiantly towards a noble man in the distance",
+    "soggetto": "the citizens of Milan",
+    "umore": "suspense",
+    "epoca": "fourteenth century AD, late medieval period"
+   },
+   {
+    "n": 12,
+    "ruolo": "CTA",
+    "overlay": "Santa Tecla fu demolita definitivamente tra il 1461 e il 1548",
+    "prompt": "wide shot, workers dismantling the stone walls of an old church to make space for a massive new construction site",
+    "soggetto": "the demolition of Santa Tecla",
+    "umore": "finale",
+    "epoca": "fourteenth century AD, late medieval period"
+   }
+  ],
+  "fonte": "wikipedia"
+ }
 }

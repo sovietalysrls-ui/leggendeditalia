@@ -202,7 +202,7 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
     n = len(frames)
     sec_list = None
     if durate and os.path.exists(durate):
-        sec_list = [max(5.0, float(x)) for x in open(durate).read().split()][:n]
+        sec_list = [float(x) for x in open(durate).read().split()][:n]
         while len(sec_list) < n:
             sec_list.append(5.0)
     if sec_list is None and voice and os.path.exists(voice):
@@ -254,13 +254,17 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
             subprocess.run(cmd, check=True, capture_output=True)
             print(f"Reel{pref[:-1]} (senza musica):", out_mp4, f"({tot:.0f}s)")
             return
-        fc = (f"[2:a]aresample=44100,asetpts=PTS-STARTPTS,apad,atrim=0:{tot:.2f}[vce];"
-              f"[1:a]atrim=0:{tot:.2f},afade=t=in:st=0:d=1.5[mus];"
+        fc = (f"[2:a]aresample=44100,asetpts=PTS-STARTPTS,apad[vce];"
+              f"[1:a]apad,afade=t=in:st=0:d=1.5[mus];"
               "[vce]asplit=2[vce1][vce2];"
+              # sidechaincompress scarica i sample buffering quando un input
+              # arriva a EOF: se la catena finisce in meta' si perdono fino a
+              # ~1s di audio in modo non deterministico. Tenendo tutti i flussi
+              # infiniti (apad) e con un unico atrim finale si e' stabili al ms.
               "[mus][vce1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400:makeup=1[duck];"
               "[duck]volume=0.5[musq];"
-              "[musq][vce2]amix=inputs=2:duration=first:normalize=0[mix];"
-              f"[mix]afade=t=out:st={max(0, tot - 3.5):.1f}:d=3[mixf]")
+              "[musq][vce2]amix=inputs=2:duration=longest:normalize=0[mix];"
+              f"[mix]atrim=0:{tot:.2f},afade=t=out:st={max(0, tot - 3.5):.1f}:d=3[mixf]")
         inputs = ["-f", "concat", "-safe", "0", "-i", lst, "-i", music, "-i", voice]
         cmd = ["ffmpeg", "-y"] + inputs + [
             "-filter_complex", fc, "-map", "0:v", "-map", "[mixf]",

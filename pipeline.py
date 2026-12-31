@@ -20,6 +20,7 @@ Uso:
 Log: pipeline.log  (in tempo reale:  tail -f pipeline.log)
 """
 import argparse, os, shutil, subprocess, sys, time, zipfile
+import citta_lib
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -57,7 +58,6 @@ def exists(path):
 
 def fase_storia(slug, force_image=False):
     """Esegue le fasi della storia; salta cio' che esiste gia' (idempotente)."""
-    import citta_lib
     d = citta_lib.outdir(citta_lib.citta_di(slug), slug)
     sc = f"{d}/sceneggiatura.json"
 
@@ -120,7 +120,6 @@ def fase_storia(slug, force_image=False):
     return True
 
 def esporta(slugs):
-    import citta_lib
     log(f"fase 6/6: export Desktop + zip")
     os.makedirs(DESKTOP, exist_ok=True)
     for slug in slugs:
@@ -165,7 +164,6 @@ def main():
             time.sleep(180)
     slugs = args.storia
     if args.citta:
-        import citta_lib
         c = citta_lib.aggiungi_citta(args.citta)
         slugs = list(citta_lib.archivio(c).keys())
         if not slugs:

@@ -439,6 +439,18 @@ def monta(slug):
         r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
         if r.returncode != 0:
             set_status(slug, state="errore", msg=(r.stderr or r.stdout)[-300:]); return
+        # musica: sempre rifatta dopo la voce (synth_music.py legge voce.wav).
+        # Se fallisce, si continua lo stesso senza musica.
+        set_status(slug, state="musica", msg="sintesi musica...")
+        try:
+            if os.path.exists(f"{dpath(slug)}/musica.wav"):
+                os.remove(f"{dpath(slug)}/musica.wav")
+            rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
+                                capture_output=True, text=True, cwd=BASE)
+            if rm.returncode != 0:
+                print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}", flush=True)
+        except Exception:
+            pass
         set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok (2 export)...")
         r = subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
         if r.returncode != 0:
@@ -481,7 +493,10 @@ CAPABLE_MB = 7000      # VRAM necessaria al modello capace (fp16 + margine)
 
 
 def _cuda_presente():
-    return subprocess.run(["nvidia-smi"], capture_output=True, timeout=15).returncode == 0
+    try:
+        return subprocess.run(["nvidia-smi"], capture_output=True, timeout=15).returncode == 0
+    except Exception:
+        return False
 
 
 def _gpu_procs_esterne():
@@ -606,6 +621,8 @@ def genera_tutto(slug, tutto=False, solo=None):
     solo='voce'        → solo voce + musica + reel (immagini esistenti non toccate)
     solo='musica'      → solo musica + reel (voce e immagini esistenti non toccate)
     solo='testi'       → rigenera testi con LLM, poi voce+musica+reel
+    La voce viene SEMPRE rifatta; di conseguenza la musica viene sempre rifatta
+    dopo la voce (synth_music.py calcola la durata leggendo voce.wav), poi il reel.
     """
     with _gen_lock:
         try:
@@ -702,10 +719,10 @@ def genera_tutto(slug, tutto=False, solo=None):
                     per_img = 60    # ~28 step su GPU: ~40-60s a tavola
                 else:
                     per_img = 60 if _free_vram_mb() >= 4500 else 270
-                    model = "SDXL-Turbo"
+                etichetta = "Juggernaut/SDXL" if model == "capable" else "SDXL-Turbo"
                 eta_min = len(da_fare) * per_img // 60 + 3
                 _log_line(slug, "generazione",
-                          f"{len(da_fare)} tavole in coda — {model} (look 300/graphic-novel), "
+                          f"{len(da_fare)} tavole in coda — {etichetta} (look 300/graphic-novel), "
                           f"~{eta_min} min totali", gen_i=0, gen_tot=len(da_fare))
                 # TUTTO l'output del worker va su <storia>/generazione.log:
                 # prima si tenevano solo le ultime 6 righe e i traceback veri
@@ -765,23 +782,6 @@ def genera_tutto(slug, tutto=False, solo=None):
                     return
                 _log_line(slug, "generazione", f"✓ tutte le {len(da_fare)} immagini pronte")
 
-            # --- fase musica ---
-            if solo != 'voce':
-                _log_line(slug, "musica", "immagini pronte — passo a sintesi musica")
-                set_status(slug, state="musica", msg="sintesi musica...")
-                musica_ok = True
-                if (tutto or solo == 'musica') and os.path.exists(f"{d}/musica.wav"):
-                    os.remove(f"{d}/musica.wav")
-                if not os.path.exists(f"{d}/musica.wav"):
-                    rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
-                                        capture_output=True, text=True, cwd=BASE)
-                    if rm.returncode != 0 or not os.path.exists(f"{d}/musica.wav"):
-                        musica_ok = False
-                        print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}",
-                              flush=True)
-                        set_status(slug, state="musica",
-                                   msg="⚠ sintesi musica fallita — continuo senza musica")
-
             # --- fase voce ---
             _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
             set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
@@ -791,8 +791,25 @@ def genera_tutto(slug, tutto=False, solo=None):
                 set_status(slug, state="errore", msg="voce fallita: " + (r.stderr or r.stdout)[-300:])
                 return
 
+            # --- fase musica ---
+            # SEMPRE dopo la voce: synth_music.py calcola la durata della musica
+            # leggendo voce.wav. E sempre rifatta (la voce viene sempre rifatta).
+            _log_line(slug, "musica", "voce pronta — passo a sintesi musica")
+            set_status(slug, state="musica", msg="sintesi musica...")
+            musica_ok = True
+            if os.path.exists(f"{d}/musica.wav"):
+                os.remove(f"{d}/musica.wav")
+            rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
+                                capture_output=True, text=True, cwd=BASE)
+            if rm.returncode != 0 or not os.path.exists(f"{d}/musica.wav"):
+                musica_ok = False
+                print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}",
+                      flush=True)
+                set_status(slug, state="musica",
+                           msg="⚠ sintesi musica fallita — continuo senza musica")
+
             # --- fase montaggio ---
-            _log_line(slug, "montaggio", "voce pronta — montaggio reel IG + TikTok + carousel")
+            _log_line(slug, "montaggio", "voce+musica pronte — montaggio reel IG + TikTok + carousel")
             set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok + carousel...")
             r = subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
                                capture_output=True, text=True, cwd=BASE)
