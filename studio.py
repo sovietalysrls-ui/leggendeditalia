@@ -70,6 +70,10 @@ def json_dump_atomic(d, p):
     os.replace(tmp, p)
 
 _status_lock = threading.Lock()
+# UN SOLO lavoro pesante alla volta in tutto lo studio: scrittura testi,
+# generazione, rigenerazione di una tavola. Prima lo scrittore aveva un
+# lucchetto suo e poteva partire insieme a «Fai tutto» sulla stessa storia.
+_gen_lock = threading.Lock()
 
 def set_status(slug, **kw):
     p = status_path(slug)
@@ -163,7 +167,9 @@ def home():
 @app.get("/img/<slug>/<name>")
 def img(slug, name):
     if slug not in SLUGS or ".." in name: abort(404)
-    return send_file(f"{dpath(slug)}/images/{name}")
+    f = f"{dpath(slug)}/images/{name}"
+    if not os.path.isfile(f): abort(404)   # non ancora generata: 404 pulito, niente traceback nel log
+    return send_file(f)
 
 @app.get("/video/<slug>")
 def video(slug):
@@ -288,15 +294,14 @@ import suggest_storie
 import scrittore_storie
 import threading
 
-_writer_lock = threading.Lock()
 
 def _scrivi_bg(slug, pid=None):
-    """thread: lo scrittore LLM compila la sceneggiatura (2-5 min su CPU)."""
+    """thread: lo scrittore LLM compila la sceneggiatura (10-30 min su CPU)."""
     citta = slug_citta(slug)
-    with _writer_lock:
+    with _gen_lock:
         try:
             _log_line(slug, "scrittura", f"✍️ scrittore locale: {scrittore_storie.MODEL} (ollama, CPU) — cerco la fonte e scrivo le tavole…")
-            set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (2-5 min)...")
+            set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (10-30 min su CPU)...")
             storia = citta_lib.archivio(citta).get(slug, {})
             titolo = storia.get("titolo", slug.replace("_", " "))
             out = scrittore_storie.scrivi(citta, titolo, pid=pid,
@@ -324,6 +329,8 @@ def api_storia_scrivi():
     slug = b.get("slug") or ""
     if slug not in SLUGS:
         return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    if _gen_lock.locked():
+        return jsonify({"ok": False, "msg": "C'è già una lavorazione in corso: aspetta che finisca."}), 409
     threading.Thread(target=_scrivi_bg, args=(slug, b.get("pid")), daemon=True).start()
     return jsonify({"ok": True})
 
@@ -499,8 +506,6 @@ def monta_start():
     return jsonify({"ok": True})
 
 # ---------------- genera tutto (immagini + voce + musica + reel) ----------------
-_gen_lock = threading.Lock()
-
 def _free_vram_mb():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free",
@@ -697,7 +702,7 @@ def genera_tutto(slug, tutto=False, solo=None):
                     titolo = slug.replace("_", " ")
                 _log_line(slug, "scrittura", f"rifacimento testi con LLM: {titolo}")
                 _log_line(slug, "scrittura", f"✍️ modello scrittore: {scrittore_storie.MODEL} (ollama, CPU)")
-                set_status(slug, state="scrittura", msg="lo scrittore locale sta riscrivendo i testi (2-5 min)...")
+                set_status(slug, state="scrittura", msg="lo scrittore locale sta riscrivendo i testi (10-30 min su CPU)...")
                 try:
                     out = scrittore_storie.scrivi(citta, titolo, pid=pid,
                         log=lambda m, _s=slug: _log_line(_s, "scrittura", str(m)))
@@ -959,5 +964,5 @@ PAGE = open(f"{BASE}/studio.html", encoding="utf-8").read()
 if __name__ == "__main__":
     _reset_stati_morti()
     _sincronizza_db()
-    print(f"Studio v{VERSION} (build {BUILD}): http://localhost:8777", flush=True)
+    print(f"Studio {VERSION} (build {BUILD}): http://localhost:8777", flush=True)
     app.run(host="0.0.0.0", port=8777, threaded=True)

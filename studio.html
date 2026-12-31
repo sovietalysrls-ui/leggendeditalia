@@ -32,6 +32,13 @@ button{background:#8a6d2f;color:#fff;border:0;border-radius:6px;padding:7px 14px
 button.sec{background:#2c3a49} button:disabled{opacity:.5;cursor:wait}
 #genBtn{background:#2f6b3a} #genBtn.busy{background:#4a5563}
 .bar-sep{width:1px;background:#2a3542;align-self:stretch;margin:0 2px}
+#bar button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;line-height:1.2;padding:7px 12px}
+#bar button small{font-size:11px;font-weight:400;color:#b9c6d3}
+#bar #genBtn small{color:#d6ecd9}
+.bar-grp{display:flex;flex-direction:column;gap:5px}
+.bar-grp>.bar-label{font-size:10.5px;color:#8fa2b5;text-transform:uppercase;letter-spacing:.07em}
+.bar-grp>.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.az-nota{font-size:12.5px;color:#8fa2b5;line-height:1.45;margin:-4px 0 4px}
 main{padding:18px;max-width:1280px;margin:0 auto;flex:1;width:100%}
 .card{background:#141b24;border:1px solid #263140;border-radius:10px;padding:12px;margin-bottom:16px;display:grid;grid-template-columns:180px 1fr;gap:14px}
 .card img{width:180px;height:320px;object-fit:cover;border-radius:6px;cursor:pointer}
@@ -67,12 +74,12 @@ textarea{min-height:64px} .voce{border-left:3px solid #8a6d2f}
 .wfstep b{display:block;font-size:13px;font-family:Georgia,serif}
 .wfstep span{display:block;font-size:11px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 /* --- log attività (pulsante fluttuante) --- */
-#logFab{position:fixed;right:16px;bottom:70px;z-index:40;background:#1d2733;border:1px solid #3a4a5d;
+#logFab{position:fixed;right:16px;bottom:128px;z-index:40;background:#1d2733;border:1px solid #3a4a5d;
   border-radius:20px;padding:7px 13px;font-size:12px;cursor:pointer;color:#d8c78a;display:none;
   box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:300px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #logFab.busy{border-color:#8a6d2f;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(138,109,47,.25)}}
-#logWin{position:fixed;right:16px;bottom:115px;width:430px;max-width:94vw;height:290px;z-index:41;
+#logWin{position:fixed;right:16px;bottom:172px;width:430px;max-width:94vw;height:290px;z-index:41;
   background:#0c1117;border:1px solid #3a4a5d;border-radius:10px;display:none;flex-direction:column;
   box-shadow:0 8px 30px rgba(0,0,0,.7);font-family:ui-monospace,Consolas,monospace}
 #logWin header{background:#131a22;padding:8px 12px;font-size:12px;color:#d8c78a;
@@ -120,7 +127,7 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
   <div id="cityList"></div>
   <div class="foot">
     <button class="sec" style="width:100%" onclick="apriImpostazioni();chiudiSide()">⚙ Impostazioni</button>
-    <span id="verbadge" style="align-self:center" title="Versione dello studio — confrontala in Impostazioni › Info">v__VERSION__</span>
+    <span id="verbadge" style="align-self:center" title="Versione dello studio — confrontala in Impostazioni › Info">__VERSION__</span>
   </div>
 </aside>
 <div id="col">
@@ -199,17 +206,37 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
   </div>
 </div>
 <div id="bar">
-  <button id="genBtn" onclick="generaTutto()">🚀 Genera tutto</button>
-  <button id="rifaiBtn" class="sec" onclick="generaTutto(true)">♻️ Rifai tutto</button>
+  <div class="bar-grp">
+    <span class="bar-label">Fai tutto</span>
+    <div class="row">
+      <button id="genBtn" onclick="generaTutto()" title="Parte dal primo passo che manca: testi, poi immagini, voce, musica e reel. Quello che c'è già non viene rifatto.">
+        <span>🚀 Fai tutto</span><small>completa quello che manca</small></button>
+      <button id="rifaiBtn" class="sec" onclick="generaTutto(true)" title="Rifà immagini, voce, musica e reel. I testi restano quelli che vedi. Le immagini attuali vanno in cronologia.">
+        <span>♻️ Rifai da zero</span><small>tutto tranne i testi</small></button>
+    </div>
+  </div>
   <div class="bar-sep"></div>
-  <button id="btnTesti"    class="sec" onclick="azioneSolo('testi')">📝 Rifai testi</button>
-  <button id="btnImmagini" class="sec" onclick="azioneSolo('immagini')">🖼 Rifai immagini</button>
-  <button id="btnVoce"     class="sec" onclick="azioneSolo('voce')">🎙 Rifai voce</button>
-  <button id="btnMusica"   class="sec" onclick="azioneSolo('musica')">🎵 Rifai musica</button>
-  <button id="monta"       class="sec" onclick="document.getElementById('salva').click().then(()=>azioneSolo('voce'))">🎬 Monta video</button>
+  <div class="bar-grp">
+    <span class="bar-label">Rifai da un punto in poi</span>
+    <div class="row">
+      <button id="btnTesti" class="sec" onclick="azioneSolo('testi')" title="Lo scrittore riscrive le tavole da Wikipedia, poi rifà immagini, voce, musica e reel.">
+        <span>📝 Dai testi</span><small>testi nuovi, poi il resto</small></button>
+      <button id="btnImmagini" class="sec" onclick="azioneSolo('immagini')" title="Nuove immagini per tutte le tavole (le attuali vanno in cronologia), poi voce, musica e reel.">
+        <span>🖼 Dalle immagini</span><small>immagini nuove, poi il resto</small></button>
+      <button id="btnVoce" class="sec" onclick="azioneSolo('voce')" title="Salva i testi, rifà voce e musica e rimonta il reel. Le immagini non vengono toccate.">
+        <span>🎬 Rimonta il reel</span><small>voce e musica nuove</small></button>
+    </div>
+  </div>
   <div class="bar-sep"></div>
-  <button id="salva" class="sec">💾 Salva</button>
-  <button id="btnElimina" class="sec" onclick="eliminaStoria()" style="color:#e08f8f;border-color:#5a3a3a" title="Eliminata la storia: cartella in output/_cestino, recuperabile">🗑 Elimina storia</button>
+  <div class="bar-grp">
+    <span class="bar-label">Storia</span>
+    <div class="row">
+      <button id="salva" class="sec" title="Salva solo i testi corretti a mano in questa pagina. Non genera niente.">
+        <span>💾 Salva testi</span><small>correzioni a mano</small></button>
+      <button id="btnElimina" class="sec" onclick="eliminaStoria()" style="border:1px solid #5a3a3a" title="La cartella va in output/_cestino: si può recuperare a mano.">
+        <span style="color:#e08f8f">🗑 Elimina storia</span><small>va nel cestino</small></button>
+    </div>
+  </div>
   <span id="status"></span>
   <div id="mon" title="Monitor di sistema — aggiornato ogni 3 secondi"></div>
 </div>
@@ -290,7 +317,7 @@ async function renderInfo(){
     `<tr><td style="padding:2px 10px">· ${c}</td><td style="text-align:right">${m.archivi[c]}</td></tr>`).join('');
   document.getElementById('m-info').innerHTML = `
     <table style="font-size:13px;width:100%">
-      <tr><td>Versione studio</td><td style="text-align:right"><b style="color:#d8c78a">v${m.versione}</b> <span class="badge">(build ${m.build})</span></td></tr>
+      <tr><td>Versione studio</td><td style="text-align:right"><b style="color:#d8c78a">${m.versione}</b> <span class="badge">(build ${m.build})</span></td></tr>
       <tr><td>Cartella progetto</td><td style="text-align:right;font-size:11px"><code>${m.base}</code></td></tr>
       <tr><td>DB storie (SQLite)</td><td style="text-align:right">${m.db_totale==null?'⚠ non leggibile':m.db_totale+' storie registrate'} — <code>db_storie.db</code></td></tr>
       <tr><td>Versione interfaccia</td><td style="text-align:right">stessa del server: se il badge in alto ≠ questa versione, <b>ricarica la pagina (Ctrl+R)</b> o riavvia lo studio</td></tr>
@@ -388,20 +415,33 @@ function aggiornaAzione(nImg){
   const t = document.getElementById('azioneTitolo');
   const p = document.getElementById('azioneTesto');
   const b = document.getElementById('azioneBtn');
+  const b2 = document.getElementById('azioneBtn2');
+  const nota = document.getElementById('azioneNota');
+  const nota2 = document.getElementById('azioneNota2');
   if (!t) return;
+  const nTav = DATA.n_tavole || 12;
+  b.style.display = ''; b.onclick = azionePrincipale;
+  b2.style.display = 'none'; nota2.style.display = 'none';
   if (scheletro) {
     t.textContent = '1) La storia è ancora vuota: manca il testo';
-    p.innerHTML = `Le ${DATA.n_tavole||12} tavole sotto contengono solo «TODO». Premi il pulsante e il programma: <b>①</b> cerca la storia sulla Wikipedia della città, <b>②</b> la riscrive con un LLM locale in ${DATA.n_tavole||12} tavole complete — testo su schermo, voce narrante, descrizione per l\'immagine e <b>epoca storica precisa</b> (niente luminarie elettriche nel 1400) —, <b>③</b> le scrive qui nella pagina, modificabili una per una.<br>⏱ Ci vogliono 2–5 minuti; il progresso è nella barra in basso. Alla fine potrai creare le immagini col pulsante che diventerà 🚀.`;
-    b.textContent = '✍️ Scrivi la storia (2–5 min)'; b.style.display = '';
+    p.innerHTML = `Le ${nTav} tavole sotto contengono solo «TODO». Hai due strade, scegli a destra.<br>
+      <b>✍️ Scrivi solo i testi</b>: il programma cerca la storia su Wikipedia, la scrive in ${nTav} tavole e <b>si ferma</b>. Rileggi, correggi, e solo dopo fai le immagini.<br>
+      <b>🚀 Fai tutto dall'inizio</b>: scrive i testi e prosegue da solo con immagini, voce, musica e reel. <b>Non si ferma</b> a farti rileggere.<br>
+      ⏱ La sola scrittura può richiedere 10–30 minuti su CPU. Il log in basso a destra mostra ogni passo.`;
+    b.textContent = '✍️ Scrivi solo i testi';
+    nota.textContent = 'Si ferma dopo i testi, così li rileggi prima delle immagini.';
+    b2.style.display = ''; nota2.style.display = '';
+    nota2.textContent = 'Testi → immagini → voce → musica → reel, senza fermarsi.';
   } else if (nImg > 0) {
     t.textContent = `2) Il testo c'è: mancano ${nImg} ${nImg===1?'immagine':'immagini'}`;
-    p.innerHTML = `Premi il pulsante e il programma genera in un colpo solo: <b>①</b> le ${nImg} immagini mancanti (⏱ ~45 s l\'una su CPU, ~40–60 s con la GPU Juggernaut), <b>②</b> la voce narrante (sintesi locale), <b>③</b> la musica, <b>④</b> il montaggio del reel finale che vedi sotto.<br>Tutto il progresso appare nella barra in basso; puoi controllare la pagina mentre lavora.`;
-    b.textContent = `🚀 Genera ${nImg} ${nImg===1?'immagine':'immagini'} + monta il reel`;
-    b.style.display = '';
+    p.innerHTML = `Premi il pulsante e il programma fa in un colpo solo: <b>①</b> le ${nImg} immagini mancanti (⏱ ~45 s l\'una su CPU, ~40–60 s con la GPU Juggernaut), <b>②</b> la voce narrante, <b>③</b> la musica, <b>④</b> il montaggio del reel.<br>Il log in basso a destra mostra ogni passo; puoi chiudere la pagina, il lavoro continua.`;
+    b.textContent = `🚀 Fai ${nImg} ${nImg===1?'immagine':'immagini'} + monta il reel`;
+    nota.textContent = 'Le immagini già fatte non vengono rifatte.';
   } else {
     t.textContent = '3) Tutto pronto: puoi montare il reel';
-    p.innerHTML = `Tutte le ${DATA.cards.length} tavole hanno la loro immagine. Da qui puoi: <b>✏️</b> correggere i testi qui nella pagina e premere 💾 Salva in basso; <b>🎲</b> rifare la singola immagine che non ti convince; <b>🎬</b> assemblare voce + musica + video nel reel finale. Per ricominciare da zero usa ♻️ Rifai tutto nella barra in basso.`;
-    b.textContent = '🎬 Monta il reel (voce + musica + video)'; b.style.display = '';
+    p.innerHTML = `Tutte le ${DATA.cards.length} tavole hanno la loro immagine. Da qui puoi: <b>✏️</b> correggere i testi qui nella pagina; <b>🎲</b> rifare la singola immagine che non ti convince; <b>🎬</b> rimontare il reel con voce e musica nuove. Per ricominciare usa i pulsanti «Rifai» nella barra in basso.`;
+    b.textContent = '🎬 Rimonta il reel';
+    nota.textContent = 'Salva i testi, rifà voce e musica, rimonta. Immagini invariate.';
     b.onclick = () => azioneSolo('voce');
   }
 }
@@ -411,43 +451,47 @@ function azionePrincipale(){
   if (DATA.cards.some(c => !c.has_img)) { generaTutto(); return; }
   azioneSolo('voce');
 }
+const BARRA_IDS = ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','azioneBtn2'];
+function bloccaBarra(si){
+  BARRA_IDS.forEach(id=>{ const el = document.getElementById(id); if (el) el.disabled = si; });
+}
 async function generaTutto(tutto){
   const b = document.getElementById('azioneBtn');
-  if (tutto) {
-    if (!confirm('♻️ RIFACIO TUTTO da zero:\n· tutte le 12 immagini (le versioni attuali vanno in cronologia, sotto ogni tavola 🎲)\n· voce narrante\n· musica\n· reel e carousel\n\nCon la GPU ora libera ci vogliono 10-20 minuti. Puoi chiudere la pagina: la generazione continua in background.')) return;
+  const scheletro = DATA.cards.some(c => /TODO/.test(c.overlay||''));
+  let msg;
+  if (scheletro) {
+    msg = "🚀 FACCIO TUTTO DALL'INIZIO, senza fermarmi:\n1) scrivo i testi da Wikipedia (10-30 minuti su CPU)\n2) immagini\n3) voce narrante\n4) musica\n5) reel e carousel\n\nNon potrai rileggere i testi prima delle immagini.\nSe vuoi rileggerli, annulla e usa «Scrivi solo i testi».\n\nPuoi chiudere la pagina: il lavoro continua.";
+  } else if (tutto) {
+    msg = '♻️ RIFACCIO DA ZERO:\n· tutte le immagini (le attuali vanno in cronologia, sotto ogni tavola 🎲)\n· voce narrante\n· musica\n· reel e carousel\n\nI testi restano quelli che vedi.\nPuoi chiudere la pagina: il lavoro continua.';
   } else {
-    if (!confirm('Genero TUTTO in un colpo solo:\n· immagini mancanti\n· voce narrante\n· musica\n· reel e carousel\n\nLe tavole già generate NON vengono rifatte (per quelle usa 🎲 o ♻️ Rifai tutto).')) return;
+    msg = '🚀 FACCIO TUTTO quello che manca:\n· immagini mancanti\n· voce narrante\n· musica\n· reel e carousel\n\nLe immagini già fatte NON vengono rifatte (per quelle usa 🎲 o «Rifai da zero»).';
   }
+  if (!confirm(msg)) return;
   b.disabled = true; b.textContent = '⏳ avvio…';
-  ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
-    const el = document.getElementById(id); if(el) el.disabled = true;
-  });
-  await document.getElementById('salva').click();
+  bloccaBarra(true);
+  // con i testi ancora "TODO" non salvo: salverei i TODO della pagina sopra i testi veri
+  if (!scheletro) await salvaTesti();
   const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({slug, tutto: !!tutto})})).json();
-  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; b.textContent = '🚀 Genera tutto e monta il reel'; return; }
+  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; bloccaBarra(false); aggiornaAzione(DATA.cards.filter(c => !c.has_img).length); return; }
   pollGenera();
 }
 function rifaiTutto(){ generaTutto(true); }
 
 async function azioneSolo(solo) {
   const msgs = {
-    testi:    '📝 RIFACIO I TESTI:\n· lo scrittore locale riscrive le 12 tavole (2-5 min)\n· poi rigenera anche le immagini\n· voce + musica + reel\n\nCi vorranno circa 15-20 minuti in totale.',
-    immagini: '🖼 RIFACIO LE IMMAGINI:\n· tutte le 12 tavole vengono rigenerate (backup in cronologia)\n· poi voce + musica + reel\n\nCirca 10-15 minuti su CPU.',
-    voce:     '🎙 RIFACIO LA VOCE:\n· salva le modifiche ai testi\n· rivede i testi su schermo e la voce\n· poi musica + montaggio reel\n\nCirca 2-5 minuti.',
-    musica:   '🎵 RIFACIO LA MUSICA:\n· rimuove la musica attuale\n· ne sintetizza una nuova\n· poi rimosca il reel\n\nCirca 2-3 minuti.',
+    testi:    '📝 RIFACCIO DAI TESTI:\n· lo scrittore riscrive le tavole da Wikipedia (10-30 minuti su CPU)\n· poi rifà tutte le immagini\n· poi voce, musica e reel\n\nI testi attuali vengono sostituiti.',
+    immagini: '🖼 RIFACCIO DALLE IMMAGINI:\n· tutte le tavole vengono ridisegnate (le attuali vanno in cronologia)\n· poi voce, musica e reel\n\nI testi restano quelli che vedi.',
+    voce:     '🎬 RIMONTO IL REEL:\n· salvo i testi della pagina\n· rifaccio voce e musica\n· rimonto reel e carousel\n\nLe immagini non vengono toccate.',
   };
   if (!confirm(msgs[solo] || 'Confermi?')) return;
   const b = document.getElementById('azioneBtn');
   b.disabled = true; b.textContent = '⏳ avvio…';
-  // disabilita tutti i pulsanti della barra durante l'operazione
-  ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
-    const el = document.getElementById(id); if(el) el.disabled = true;
-  });
-  await document.getElementById('salva').click();
+  bloccaBarra(true);
+  await salvaTesti();
   const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
     body: JSON.stringify({slug, solo})})).json();
-  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; b.textContent = '🚀 Genera tutto'; return; }
+  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; bloccaBarra(false); aggiornaAzione(DATA.cards.filter(c => !c.has_img).length); return; }
   pollGenera();
 }
 
@@ -461,15 +505,19 @@ function pollGenera(){
     st.textContent = s.state=='errore' ? '❌ ' + s.msg : '⏳ ' + (s.msg || s.state);
     logPolla(s);
     pollWf();
-    if (s.state == 'generazione') { b.disabled = true; b.classList.add('busy'); b.textContent = '⏳ ' + (s.msg||'generazione…'); }
+    if (['generazione','scrittura','voce','musica','montaggio','avvio'].includes(s.state)) { b.disabled = true; b.classList.add('busy'); b.textContent = '⏳ ' + (LOGSTATI[s.state] || 'avvio') + '…'; }
     if (s.state == 'scelta_gpu') { if (!_gpuSceltaInviata) mostraSceltaGpu(s); }
     if (s.state != 'scelta_gpu') { _gpuSceltaInviata = false; }
     if (s.state == 'errore') { clearInterval(_pollInt); _pollInt = null;
       b.disabled = false; b.classList.remove('busy'); b.textContent = '🚀 Riprova — Genera tutto';
-      ['genBtn','rifaiBtn','btnTesti','btnImmagini','btnVoce','btnMusica','monta'].forEach(id=>{
-        const el = document.getElementById(id); if(el) el.disabled = false;
-      });
+      bloccaBarra(false);
       st.textContent = '❌ ' + s.msg; return; }
+    if (s.state == 'pronto') {   // finita la SOLA scrittura dei testi (pagina ricaricata a metà lavoro)
+      clearInterval(_pollInt); _pollInt = null;
+      st.textContent = '✓ testi scritti — aggiorno la pagina…';
+      setTimeout(() => location.reload(), 1200);
+      return;
+    }
     if (s.state == 'fatto') {
       clearInterval(_pollInt); _pollInt = null;
       st.textContent = '✓ reel pronto';
@@ -612,6 +660,7 @@ setInterval(pollWf, 5000);
 (async function riprendiLog(){
   try { const s = await (await fetch('/api/status/'+slug)).json(); logPolla(s);
         if (['generazione','voce','musica','montaggio','scelta_gpu','scrittura','avvio'].includes(s.state) && !_pollInt) pollGenera();
+        if (s.state == 'scrittura') { const eb = document.getElementById('azioneBtn'); if (eb) eb.disabled = true; bloccaBarra(true); }
         // scrittura terminata durante la navigazione: aggiorna la pagina una sola volta
         if (s.state == 'pronto' && s.msg && s.msg.includes('scrittura completata') && !sessionStorage.getItem('reload_'+slug)) {
           sessionStorage.setItem('reload_'+slug, '1');
@@ -623,26 +672,33 @@ async function autoScrivi(){
   // se sta gia' scrivendo (es. appena creato con "Crea storia") non rilanciare: monitora soltanto
   try { const s = await (await fetch('/api/status/' + slug)).json();
     if (s.state === 'scrittura') { pollScrittura(); return; } } catch(e){}
-  if (!confirm('Avvio lo scrittore automatico? Cercherá la storia su Wikipedia e scriverá ' + (DATA.n_tavole||12) + ' tavole complete. Ci vogliono 2–5 minuti.')) return;
+  if (!confirm('✍️ SCRIVO SOLO I TESTI:\n· cerco la storia su Wikipedia\n· scrivo ' + (DATA.n_tavole||12) + ' tavole complete\n· mi fermo: niente immagini, niente reel\n\nPuò richiedere 10-30 minuti su CPU. Il log in basso a destra mostra ogni passo.')) return;
   el.textContent = '⏳ avvio…';
   const r = await (await fetch('/api/storia_scrivi', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({slug})})).json();
   if (!r.ok) { el.textContent = '❌ ' + (r.msg||'errore'); return; }
   pollScrittura();
 }
+let _pollScr = null;
 function pollScrittura(){
   const el = document.getElementById('azioneEsito');
-  const t = setInterval(async () => {
+  if (_pollScr) return;
+  const b = document.getElementById('azioneBtn');
+  b.disabled = true; bloccaBarra(true);
+  const giro = async () => {
     try {
       const s = await (await fetch('/api/status/' + slug)).json();
+      logPolla(s);   // il log si apre e si riempie anche durante la sola scrittura
       if (s.state === 'scrittura') { el.textContent = '✍️ ' + (s.msg || 'sta scrivendo…'); return; }
-      clearInterval(t);
-      if (s.state === 'errore') { el.textContent = '❌ ' + (s.msg || 'fallito — riprova'); return; }
-      el.textContent = '✓ fatto, ricarico…';
+      clearInterval(_pollScr); _pollScr = null;
+      if (s.state === 'errore') { el.textContent = '❌ ' + (s.msg || 'fallito — riprova'); b.disabled = false; bloccaBarra(false); return; }
+      el.textContent = '✓ testi scritti, ricarico la pagina…';
       setTimeout(() => location.reload(), 800);
-    } catch(e) { clearInterval(t); el.textContent = '❌ contatto perso: ' + e; }
-  }, 5000);
-  el.textContent = '✍️ lo scrittore sta scrivendo (2–5 min)…';
+    } catch(e) { clearInterval(_pollScr); _pollScr = null; el.textContent = '❌ contatto perso: ' + e; b.disabled = false; bloccaBarra(false); }
+  };
+  el.textContent = '✍️ lo scrittore è partito (10–30 min su CPU)…';
+  _pollScr = setInterval(giro, 5000);
+  setTimeout(giro, 1200);
 }
 
 async function creaStoria(){
@@ -723,9 +779,12 @@ function render(){
         <div style="font-size:18px;color:#d8c78a;font-weight:700;margin:10px 0 6px;font-family:Georgia,serif" id="azioneTitolo"></div>
         <p style="font-size:14px;color:#a8b8c8;margin:0;line-height:1.6;max-width:980px" id="azioneTesto"></p>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:220px">
-        <button id="azioneBtn" onclick="azionePrincipale()" style="font-size:15px;padding:12px 22px"></button>
-        <span id="azioneEsito" style="font-size:13px;color:#8fa2b5;max-width:260px"></span>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:260px;max-width:330px">
+        <button id="azioneBtn" onclick="azionePrincipale()" style="font-size:15px;padding:12px 18px"></button>
+        <span id="azioneNota" class="az-nota"></span>
+        <button id="azioneBtn2" onclick="generaTutto()" style="font-size:15px;padding:12px 18px;background:#2f6b3a;display:none">🚀 Fai tutto dall'inizio</button>
+        <span id="azioneNota2" class="az-nota" style="display:none"></span>
+        <span id="azioneEsito" style="font-size:13px;color:#d8c78a"></span>
       </div>
     </div>
   </div>`;
@@ -789,7 +848,7 @@ async function pollRegen(slug, n, i) {
 }
 function lb(src){const l=document.getElementById('lightbox');l.querySelector('img').src=src;l.style.display='flex';}
 
-document.getElementById('salva').onclick = async () => {
+async function salvaTesti() {
   const tavole = [...document.querySelectorAll('textarea')].map(t => {
     const ta = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="overlay"]`);
     const tv = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="voce"]`);
@@ -797,11 +856,11 @@ document.getElementById('salva').onclick = async () => {
   });
   const r = await fetch('/api/save', {method:'POST',headers:{'Content-Type':'application/json'},
     body: JSON.stringify({slug, tavole, titolo: document.getElementById('titolo').value})});
-  document.getElementById('status').textContent = r.ok ? '✓ salvato' : '❌ errore salvataggio';
-};
+  document.getElementById('status').textContent = r.ok ? '✓ testi salvati' : '❌ errore salvataggio';
+  return r.ok;
+}
+document.getElementById('salva').onclick = salvaTesti;
 
-// il pulsante #monta ora usa azioneSolo('voce') tramite onclick inline
-// non serve altro handler qui
 
 if (HASREEL) {
   const pl = document.getElementById('player');
