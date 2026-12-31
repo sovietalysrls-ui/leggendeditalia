@@ -547,6 +547,19 @@ async function azioneSolo(solo) {
   pollGenera();
 }
 
+// ---- le immagini compaiono una alla volta, appena pronte (prima solo a fine lavoro) ----
+let _genVisto = -1;
+function aggiornaMiniature(){
+  DATA.cards.forEach((c, i) => {
+    const img = document.querySelector(`#card${i} > img`); if (!img) return;
+    img.onload = () => {
+      img.style.opacity = 1; img.title = 'clicca per ingrandire';
+      c.has_img = true;
+      const b = document.querySelector(`#card${i} .noimg`); if (b) b.remove();
+    };
+    img.src = `/img/${slug}/tavola_${String(c.n).padStart(2,'0')}.png?r=${Date.now()}`;
+  });
+}
 let _pollInt = null;
 function pollGenera(){
   const st = document.getElementById('status');
@@ -557,6 +570,9 @@ function pollGenera(){
     st.textContent = s.state=='errore' ? '❌ ' + s.msg : '⏳ ' + (s.msg || s.state);
     logPolla(s);
     pollWf();
+    // ogni volta che una tavola in piu' e' pronta, ricarico le miniature
+    const fatte = (s.state == 'generazione') ? (s.gen_i || 0) : -1;
+    if (fatte != _genVisto) { _genVisto = fatte; aggiornaMiniature(); }
     if (['generazione','scrittura','voce','musica','montaggio','avvio'].includes(s.state)) { b.disabled = true; b.classList.add('busy'); b.textContent = '⏳ ' + (LOGSTATI[s.state] || 'avvio') + '…'; }
     if (s.state == 'scelta_gpu') { if (!_gpuSceltaInviata) mostraSceltaGpu(s); }
     if (s.state != 'scelta_gpu') { _gpuSceltaInviata = false; }
@@ -779,7 +795,7 @@ function cardHTML(c, i) {
   return `<div class="card" id="card${i}">
     <img src="/img/${slug}/tavola_${String(c.n).padStart(2,'0')}.png?r=${c.v||0}" onclick="lb(this.src)" title="clicca per ingrandire" onerror="this.style.opacity=.15;this.title='immagine non ancora generata — usa 🚀 Genera tutto'">
     <div>
-      <div class="row"><span class="badge">Tavola ${c.n} · ${c.ruolo}</span>${c.has_img?'':' <span class="badge" style="color:#c9a24a">⚠ immagine non ancora generata</span>'}</div>
+      <div class="row"><span class="badge">Tavola ${c.n} · ${c.ruolo}</span>${c.has_img?'':' <span class="badge noimg" style="color:#c9a24a">⚠ immagine non ancora generata</span>'}</div>
       <label>Testo su schermo</label>
       <textarea data-n="${c.n}" data-f="overlay"${c._mod?' class="mod"':''}>${esc(c.overlay)}</textarea>
       <label>Voce narrante (vuota = legge il testo su schermo — scrivi qui solo se serve una pronuncia speciale)</label>

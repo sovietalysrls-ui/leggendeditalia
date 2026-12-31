@@ -474,6 +474,7 @@ def api_storia_elimina():
 # ---------------- montaggio ----------------
 def monta(slug):
     try:
+        _garantisci_cta(slug)
         set_status(slug, state="voce", msg="sintesi voce in corso (copertina + 12 tavole)...")
         r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
         if r.returncode != 0:
@@ -825,6 +826,8 @@ def genera_tutto(slug, tutto=False, solo=None):
                 _log_line(slug, "generazione", f"✓ tutte le {len(da_fare)} immagini pronte")
 
             # --- fase voce ---
+            if _garantisci_cta(slug):
+                _log_line(slug, "voce", "✓ invito a seguire aggiunto all'ultima tavola (mancava)")
             _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
             set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
             r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug],
@@ -926,6 +929,28 @@ def status(slug):
         return jsonify(json.load(open(p)))
     except Exception:
         return jsonify({"state": "", "msg": ""})
+
+def _garantisci_cta(slug):
+    """Prima di voce e montaggio: se l'ultima tavola non ha l'invito a seguire,
+    lo aggiunge e salva. Regola fissa (niente AI), vale anche per le storie
+    scritte prima che la regola esistesse. Ritorna True se ha aggiunto qualcosa."""
+    try:
+        if not (scrittore_storie.CTA_FRASE or "").strip():
+            return False                      # CTA_FRASE vuota = funzione spenta
+        p = f"{dpath(slug)}/sceneggiatura.json"
+        d = json_load_rob(p)
+        tav = d.get("tavole") or []
+        if not tav or str(tav[-1].get("overlay") or "").strip().upper().startswith("TODO"):
+            return False
+        prima = json.dumps(tav[-1], sort_keys=True, ensure_ascii=False)
+        citta = slug_citta(slug)
+        scrittore_storie.assicura_cta(d, citta_lib.REG.get(citta, {}).get("nome", citta))
+        if json.dumps(tav[-1], sort_keys=True, ensure_ascii=False) == prima:
+            return False
+        json_dump_atomic(d, p)
+        return True
+    except Exception:
+        return False
 
 def _reel_vecchio(d, slug, tavole=()):
     """Perche' il reel va rimontato: "testi" (testi salvati dopo il video),
