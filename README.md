@@ -91,7 +91,7 @@ git clone https://github.com/<tu>/<repo>.git && cd <repo>
 # venv principale (torch, diffusers, flask, pillow…)
 python3 -m venv venv
 ./venv/bin/pip install torch diffusers transformers accelerate \
-    pillow numpy scipy flask soundfile huggingface_hub
+    pillow numpy scipy flask soundfile huggingface_hub psutil
 
 # venv dedicato a Kokoro (TTS)
 python3 -m venv venv-kokoro

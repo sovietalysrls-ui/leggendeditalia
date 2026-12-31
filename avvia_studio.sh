@@ -1,6 +1,6 @@
 #!/bin/bash
 # Avvia Milano IG Studio e apre il browser. Se e' gia' in esecuzione, apre solo il browser.
-BASE="$HOME/Desktop/MilanoIG"
+BASE="$(cd "$(dirname "$0")" && pwd)"
 URL="http://localhost:8777"
 
 cd "$BASE" || exit 1

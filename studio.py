@@ -70,16 +70,40 @@ def json_dump_atomic(d, p):
         fh.flush(); os.fsync(fh.fileno())
     os.replace(tmp, p)
 
+_status_lock = threading.Lock()
+
 def set_status(slug, **kw):
     p = status_path(slug)
-    d = {}
-    if os.path.exists(p):
-        try: d = json.load(open(p))
-        except Exception: pass
-    d.update(kw); d["ts"] = time.time()
-    json.dump(d, open(p, "w"))
+    with _status_lock:
+        d = {}
+        if os.path.exists(p):
+            try: d = json.load(open(p))
+            except Exception: pass
+        d.update(kw); d["ts"] = time.time()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        json_dump_atomic(d, p)
 
 _prev_job = None  # single-thread: il job di generazione immagina e' uno alla volta
+
+def _sincronizza_db():
+    """dopo un'installazione nuova il DB può non conoscere le storie già
+    presenti negli archivi: le registra (forza) cosi' i controlli
+    anti-duplicato funzionino anche su machine appena clonate."""
+    try:
+        for citta in citta_lib.REG:
+            try:
+                arch = citta_lib.archivio(citta)
+            except Exception:
+                continue
+            for slug, storia in arch.items():
+                try:
+                    titolo = storia.get("titolo", slug.replace("_", " "))
+                    if not db_storie.esiste(citta, titolo):
+                        db_storie.crea_storia(citta, titolo, [], force=True)
+                except Exception:
+                    continue
+    except Exception:
+        pass
 
 def _reset_stati_morti():
     """solo all'avvio del server: una generazione 'in corso' da una sessione
@@ -107,10 +131,17 @@ def _load_pipe():
         _pipe_cache = (pipe, torch, STYLE, FIGURE_FIX, FIGURE_RE)
     return _pipe_cache
 
+def _slug_ok(slug):
+    """True solo se slug è una stringa presente in SLUGS: protegge le route
+    da input malformati o di percorsi non autorizzati."""
+    return isinstance(slug, str) and slug in SLUGS
+
 # ---------------- pagine ----------------
 @app.get("/")
 def home():
     slug = request.args.get("slug", SLUGS[0])
+    if slug not in SLUGS:
+        slug = SLUGS[0]
     cards = []
     try:
         d = json_load_rob(f"{dpath(slug)}/sceneggiatura.json")
@@ -162,6 +193,8 @@ def video(slug):
 def save():
     b = request.json
     slug = b["slug"]
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     p = f"{dpath(slug)}/sceneggiatura.json"
     d = json_load_rob(p)
     for item in b["tavole"]:
@@ -185,41 +218,50 @@ def save():
 def preview():
     b = request.json
     slug, n, testo = b["slug"], b["n"], b["text"]
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    n = int(n)
     out = f"/tmp/prev_{slug}_{n}.wav"
-    if os.path.exists(out) and time.time() - os.path.getmtime(out) < 3600:
-        pass
-    def work():
-        import voice
-        voice.parla(voice.pulisci(testo), out, 1.0)
-    threading.Thread(target=work, daemon=True).start()
-    return jsonify({"ok": True, "url": f"/prev/{slug}/{n}?t={int(os.path.getmtime(out)) if os.path.exists(out) else 1}"})
+    # sincrono: il browser chiede l'audio SUBITO, non deve arrivare prima che esista.
+    # Kokoro vive nel venv dedicato (PYVOICE), non nel venv principale.
+    r = subprocess.run([PYVOICE, "-c",
+        "import sys, voice; voice.parla(voice.pulisci(sys.argv[1]), sys.argv[2], 1.0)",
+        testo, out], cwd=BASE, capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        return jsonify({"ok": False, "msg": (r.stderr or "")[-300:]}), 500
+    return jsonify({"ok": True, "url": f"/prev/{slug}/{n}?t={int(os.path.getmtime(out))}"})
 
 @app.get("/prev/<slug>/<n>")
 def prev(slug, n):
+    if not _slug_ok(slug):
+        abort(404)
     return send_file(f"/tmp/prev_{slug}_{n}.wav")
 
 # ---------------- rigenera immagine ----------------
 @app.post("/api/regen")
 def regen():
     b = request.json
-    slug, n = b["slug"], b["n"]
+    slug, n = b["slug"], int(b["n"])
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     def work():
-        try:
-            set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
-            r = subprocess.run([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)],
-                               capture_output=True, text=True, cwd=BASE)
-            if r.returncode != 0:
-                set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
-            else:
-                # la tavola e' già salvata con grana+vignettatura (regen_worker)
-                # ora riallinea carousel+reel cosi' anche MOVIMENTO e video
-                # siano aggiornati alla nuova immagine
-                set_status(slug, regen_n=0, state="assemblaggio", msg="rilancio carousel+reel (1-3 min)...")
-                subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
-                               capture_output=True, text=True, cwd=BASE)
-                set_status(slug, regen_n=0, state="", msg="")
-        except Exception as e:
-            set_status(slug, regen_n=0, state="errore", msg=str(e)[:200])
+        with _gen_lock:
+            try:
+                set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
+                r = subprocess.run([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)],
+                                   capture_output=True, text=True, cwd=BASE)
+                if r.returncode != 0:
+                    set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
+                else:
+                    # la tavola e' già salvata con grana+vignettatura (regen_worker)
+                    # ora riallinea carousel+reel cosi' anche MOVIMENTO e video
+                    # siano aggiornati alla nuova immagine
+                    set_status(slug, regen_n=0, state="assemblaggio", msg="rilancio carousel+reel (1-3 min)...")
+                    subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
+                                   capture_output=True, text=True, cwd=BASE)
+                    set_status(slug, regen_n=0, state="", msg="")
+            except Exception as e:
+                set_status(slug, regen_n=0, state="errore", msg=str(e)[:200])
     threading.Thread(target=work, daemon=True).start()
     return jsonify({"ok": True})
 
@@ -232,7 +274,9 @@ def hist_img(slug, name):
 @app.post("/api/restore")
 def restore():
     b = request.json
-    slug, n = b["slug"], b["n"]
+    slug, n = b["slug"], int(b["n"])
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     cur = f"{dpath(slug)}/images/tavola_{n:02d}.png"
     # salva la versione attuale in cronologia prima di ripristinare
     if os.path.exists(cur):
@@ -462,6 +506,8 @@ def monta(slug):
 @app.post("/api/monta")
 def monta_start():
     slug = request.json["slug"]
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     threading.Thread(target=monta, args=(slug,), daemon=True).start()
     return jsonify({"ok": True})
 
@@ -831,6 +877,8 @@ def genera_start():
     slug = b["slug"]
     if slug not in SLUGS:
         return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    if _gen_lock.locked():
+        return jsonify({"ok": False, "msg": "C'è già una lavorazione in corso: aspetta che finisca."}), 409
     _gen_logs.pop(slug, None)
     threading.Thread(target=genera_tutto, args=(slug, bool(b.get("tutto")), b.get("solo")), daemon=True).start()
     return jsonify({"ok": True})
@@ -878,10 +926,13 @@ def sysinfo():
 
 @app.get("/api/status/<slug>")
 def status(slug):
+    if not _slug_ok(slug):
+        return jsonify({"state": "", "msg": ""}), 404
     p = status_path(slug)
-    if os.path.exists(p):
+    try:
         return jsonify(json.load(open(p)))
-    return jsonify({"state": "", "msg": ""})
+    except Exception:
+        return jsonify({"state": "", "msg": ""})
 
 @app.get("/api/wf/<slug>")
 def workflow(slug):
@@ -920,5 +971,6 @@ PAGE = open(f"{BASE}/studio.html", encoding="utf-8").read()
 
 if __name__ == "__main__":
     _reset_stati_morti()
+    _sincronizza_db()
     print(f"Studio v{VERSION} (build {BUILD}): http://localhost:8777", flush=True)
     app.run(host="0.0.0.0", port=8777, threaded=True)

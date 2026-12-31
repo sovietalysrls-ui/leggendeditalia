@@ -425,7 +425,7 @@ async function generaTutto(tutto){
   await document.getElementById('salva').click();
   const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({slug, tutto: !!tutto})})).json();
-  if (!r.ok) { b.disabled = false; b.textContent = '🚀 Genera tutto e monta il reel'; return; }
+  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; b.textContent = '🚀 Genera tutto e monta il reel'; return; }
   pollGenera();
 }
 function rifaiTutto(){ generaTutto(true); }
@@ -447,7 +447,7 @@ async function azioneSolo(solo) {
   await document.getElementById('salva').click();
   const r = await (await fetch('/api/genera', {method:'POST',headers:{'Content-Type':'application/json'},
     body: JSON.stringify({slug, solo})})).json();
-  if (!r.ok) { b.disabled = false; b.textContent = '🚀 Genera tutto'; return; }
+  if (!r.ok) { alert(r.msg || 'errore'); b.disabled = false; b.textContent = '🚀 Genera tutto'; return; }
   pollGenera();
 }
 
