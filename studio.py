@@ -250,12 +250,9 @@ def regen():
                 if r.returncode != 0:
                     set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
                 else:
-                    # la tavola e' già salvata con grana+vignettatura (regen_worker)
-                    # ora riallinea carousel+reel cosi' anche MOVIMENTO e video
-                    # siano aggiornati alla nuova immagine
-                    set_status(slug, regen_n=0, state="assemblaggio", msg="rilancio carousel+reel (1-3 min)...")
-                    subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
-                                   capture_output=True, text=True, cwd=BASE)
+                    # NIENTE rimontaggio automatico: prima partiva da solo, in silenzio,
+                    # per alcuni minuti a ogni 🎲 (4 immagini = 4 montaggi). Ora la pagina
+                    # avvisa che il video e' vecchio e si rimonta UNA volta, quando si vuole.
                     set_status(slug, regen_n=0, state="", msg="")
             except Exception as e:
                 set_status(slug, regen_n=0, state="errore", msg=str(e)[:200])
@@ -930,15 +927,23 @@ def status(slug):
     except Exception:
         return jsonify({"state": "", "msg": ""})
 
-def _reel_vecchio(d, slug):
-    """True se i testi salvati sono più nuovi del video: il reel va rimontato."""
+def _reel_vecchio(d, slug, tavole=()):
+    """Perche' il reel va rimontato: "testi" (testi salvati dopo il video),
+    "immagini" (una tavola rifatta o ripristinata dopo il video), oppure ""."""
     try:
         reel = f"{d}/reel_{slug}.mp4"
         if not os.path.exists(reel):
-            return False
-        return os.path.getmtime(f"{d}/sceneggiatura.json") > os.path.getmtime(reel) + 1
-    except OSError:
-        return False
+            return ""
+        t_reel = os.path.getmtime(reel) + 1
+        if os.path.getmtime(f"{d}/sceneggiatura.json") > t_reel:
+            return "testi"
+        for t in tavole:
+            f = f"{d}/images/tavola_{int(t['n']):02d}.png"
+            if os.path.exists(f) and os.path.getmtime(f) > t_reel:
+                return "immagini"
+    except (OSError, KeyError, ValueError, TypeError):
+        pass
+    return ""
 
 @app.get("/api/wf/<slug>")
 def workflow(slug):
@@ -969,7 +974,8 @@ def workflow(slug):
         "musica": os.path.exists(f"{d}/musica.wav"),
         "video": os.path.exists(f"{d}/reel_{slug}.mp4"),
         "video_tt": os.path.exists(f"{d}/reel_{slug}_TikTok.mp4"),
-        "reel_vecchio": _reel_vecchio(d, slug),
+        "reel_vecchio": bool(_reel_vecchio(d, slug, tav)),
+        "reel_motivo": _reel_vecchio(d, slug, tav),
         "stato": st.get("state", ""),
         "gen_i": st.get("gen_i", 0), "gen_tot": st.get("gen_tot", 0),
     })

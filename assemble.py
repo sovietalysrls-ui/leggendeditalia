@@ -302,7 +302,12 @@ if __name__ == "__main__":
         frames = make_reel_frames(plat)
         out_mp4 = f"{OUT}/reel_{SLUG}_{tag}.mp4"
         print(f"--- export {tag} ---", flush=True)
-        make_reel(frames, f"{OUT}/musica.wav", out_mp4, voice=voice, durate=durate, tag=tag)
+        # monto su un file provvisorio e lo scambio alla fine: finche' il montaggio
+        # non e' finito, nello studio resta visibile il video vecchio (prima il
+        # riquadro restava nero per tutta la durata del montaggio)
+        tmp_mp4 = f"{OUT}/.inlavorazione_{tag}.mp4"
+        make_reel(frames, f"{OUT}/musica.wav", tmp_mp4, voice=voice, durate=durate, tag=tag)
+        os.replace(tmp_mp4, out_mp4)
         out_files[tag] = out_mp4
     # compatibilita': il nome storico resta il versione Instagram
     shutil.copy(out_files["IG"], f"{OUT}/reel_{SLUG}.mp4")

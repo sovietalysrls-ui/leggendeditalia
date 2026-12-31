@@ -419,7 +419,8 @@ async function eliminaStoria(){
 }
 // ---- testi cambiati: dico QUALE pulsante premere e lo evidenzio ----
 let _modificato = false;    // hai scritto nella pagina e non hai ancora salvato
-let _reelVecchio = false;   // i testi salvati sono più nuovi del video (lo dice il server)
+let _reelVecchio = false;   // il video è più vecchio di testi o immagini (lo dice il server)
+let _reelMotivo = '';       // 'testi' oppure 'immagini'
 const PICCOLO = {};         // descrizione originale di ogni pulsante, per rimetterla a posto
 function aggiornaAvviso(){
   const av = document.getElementById('avvisoMod'); if (!av) return;
@@ -435,6 +436,9 @@ function aggiornaAvviso(){
       target = 'btnVoce'; sotto = '← premi qui: testi cambiati';
       testo = '✏️ <b>Hai cambiato i testi.</b> Premi <b>🎬 Rimonta il reel</b> per avere voce, scritte e video corretti. '
             + '«Salva testi» da solo <b>non</b> rifà il video.';
+    } else if (_reelVecchio && nImg == 0 && _reelMotivo == 'immagini') {
+      target = 'btnVoce'; sotto = '← premi qui: immagine cambiata';
+      testo = '🖼 <b>Hai cambiato un\'immagine, ma il video ha ancora quella vecchia.</b> Premi <b>🎬 Rimonta il reel</b> per metterla nel video. Se vuoi rifarne altre, fallo prima: si rimonta una volta sola.';
     } else if (_reelVecchio && nImg == 0) {
       target = 'btnVoce'; sotto = '← premi qui: video da aggiornare';
       testo = '⚠ <b>I testi sono salvati, ma il video è ancora quello vecchio.</b> Premi <b>🎬 Rimonta il reel</b> per aggiornarlo.';
@@ -676,7 +680,7 @@ pollSys(); setInterval(pollSys, 3000);
 async function pollWf(){
   let w;
   try{ w = await (await fetch('/api/wf/'+slug)).json(); }catch(e){ return; }
-  if (!_modificato) { _reelVecchio = !!w.reel_vecchio; }
+  if (!_modificato) { _reelVecchio = !!w.reel_vecchio; _reelMotivo = w.reel_motivo || 'testi'; }
   aggiornaAvviso();
   const err = w.stato == 'errore';
   const steps = [
@@ -863,8 +867,8 @@ function render(){
       const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play().catch(() => {});
     }
     if (b.dataset.a == 'regen') {
-      if (!confirm('Rigenerare la tavola ' + n + ' con un nuovo seed? L\'attuale verrà salvata nella cronologia delle versioni.')) return;
-      st.innerHTML = '<span class="spin">⏳</span> generazione (1-2 min su CPU)…';
+      if (!confirm('🎲 Rifaccio l\'immagine della tavola ' + n + '.\n· quella attuale va nella cronologia, la puoi riprendere\n· il video NON viene rimontato da solo\n\nQuando hai finito con le immagini premi «Rimonta il reel»: te lo ricorda l\'avviso in basso.')) return;
+      st.innerHTML = '<span class="spin">⏳</span> sto rifacendo l\'immagine (circa 1 minuto con la GPU, di più su CPU)…';
       await fetch('/api/regen', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n})});
       pollRegen(slug, n, i);
     }
@@ -898,8 +902,11 @@ async function pollRegen(slug, n, i) {
     if (s.regen_n == n) return;
     clearInterval(t);
     if (s.state == 'errore') { st.textContent = '❌ ' + s.msg; return; }
-    st.textContent = '';
+    st.textContent = '✓ immagine nuova — il video va rimontato (vedi avviso in basso)';
     img.src = `/img/${slug}/tavola_${String(n).padStart(2,'0')}.png?r=${Date.now()}`;
+    img.style.opacity = 1;
+    const cc = DATA.cards.find(x => x.n == n); if (cc) cc.has_img = true;
+    pollWf();   // fa comparire subito l'avviso «Rimonta il reel»
   }, 3000);
 }
 function lb(src){const l=document.getElementById('lightbox');l.querySelector('img').src=src;l.style.display='flex';}
@@ -911,7 +918,7 @@ async function salvaTesti() {
     body: JSON.stringify({slug, tavole, titolo: document.getElementById('titolo').value})});
   document.getElementById('status').textContent = r.ok ? '✓ testi salvati' : '❌ errore salvataggio';
   if (r.ok) {
-    if (_modificato && HASREEL) _reelVecchio = true;   // salvati: ora è il video a essere vecchio
+    if (_modificato && HASREEL) { _reelVecchio = true; _reelMotivo = 'testi'; }   // salvati: ora è il video a essere vecchio
     _modificato = false;
     DATA.cards.forEach(c => { c._mod = false; });
     document.querySelectorAll('textarea.mod').forEach(t => t.classList.remove('mod'));
