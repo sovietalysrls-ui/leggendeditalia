@@ -92,10 +92,12 @@ git clone https://github.com/<tu>/<repo>.git && cd <repo>
 python3 -m venv venv
 ./venv/bin/pip install torch diffusers transformers accelerate \
     pillow numpy scipy flask soundfile huggingface_hub psutil
+# oppure: ./venv/bin/pip install -r requirements.txt
 
 # venv dedicato a Kokoro (TTS)
 python3 -m venv venv-kokoro
 ./venv-kokoro/bin/pip install kokoro soundfile
+# oppure: ./venv-kokoro/bin/pip install -r requirements-kokoro.txt
 
 # LLM locale
 ollama pull gemma4:26b        # o il modello che preferisci

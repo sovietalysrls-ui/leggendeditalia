@@ -12,8 +12,6 @@ from generate_images import carica_capable, CAPABLE_STEPS, CAPABLE_CFG
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
-# Steesso motore e stesse regole del batch principale: mai piu' stili diversi.
-from generate_images import STYLE, ERA_FIX, FIGURE_FIX, FIGURE_RE, NEG
 NEED_MB = 7000
 
 ap = argparse.ArgumentParser()

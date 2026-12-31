@@ -48,7 +48,6 @@ def no_cache(resp):
 
 def dpath(slug): return citta_lib.outdir(slug_citta(slug), slug)
 def status_path(slug): return f"{dpath(slug)}/studio_status.json"
-_pipe_cache = None
 
 def json_load_rob(p, *fallbacks):
     """legge un JSON; se il file è vuoto/corrotto (scrittura a metà, ecc.)
@@ -82,8 +81,6 @@ def set_status(slug, **kw):
         d.update(kw); d["ts"] = time.time()
         os.makedirs(os.path.dirname(p), exist_ok=True)
         json_dump_atomic(d, p)
-
-_prev_job = None  # single-thread: il job di generazione immagina e' uno alla volta
 
 def _sincronizza_db():
     """dopo un'installazione nuova il DB può non conoscere le storie già
@@ -120,16 +117,6 @@ def _reset_stati_morti():
                 json.dump(st, open(p, "w"))
         except Exception:
             pass
-
-def _load_pipe():
-    global _pipe_cache
-    if _pipe_cache is None:
-        import torch
-        from diffusers import AutoPipelineForText2Image
-        from generate_images import STYLE, FIGURE_FIX, FIGURE_RE  # noqa
-        pipe = AutoPipelineForText2Image.from_pretrained("stabilityai/sd-turbo", torch_dtype=torch.float32)
-        _pipe_cache = (pipe, torch, STYLE, FIGURE_FIX, FIGURE_RE)
-    return _pipe_cache
 
 def _slug_ok(slug):
     """True solo se slug è una stringa presente in SLUGS: protegge le route

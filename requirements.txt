@@ -1,0 +1,12 @@
+# Ambiente principale (./venv)
+torch
+accelerate
+diffusers
+transformers
+pillow
+numpy
+scipy
+Flask
+soundfile
+huggingface_hub
+psutil

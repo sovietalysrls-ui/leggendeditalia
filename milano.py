@@ -7,7 +7,7 @@ Uso:
     python milano.py --storia biscione oca_ambrose dragagna cranio_ospedale ultima_cena
     python milano.py --storia <slug> --solo testo     # scrive solo la sceneggiatura
 
-Le storie stanno in archivio_storie.json (slug -> 12 tavole + caption).
+Le storie stanno in archivio_storie/ (una cartella per citta', slug -> 12 tavole + caption).
 Ogni storia vive in output/<slug>/ : sceneggiatura.json, images/, carousel/,
 reel_frames/, musica.wav, reel_<slug>.mp4, caption.txt.
 Le immagini già generate vengono saltate (cache).

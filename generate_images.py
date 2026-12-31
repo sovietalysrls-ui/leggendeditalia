@@ -2,7 +2,7 @@
 """Genera le tavole. Uso: python generate_images.py --storia slug1 slug2 ...
 Modello default 'capable' (Juggernaut XL / SDXL Base) su GPU; --model
 stabilityai/sdxl-turbo per la modalita' turbo (CPU o GPU)."""
-import argparse, json, os, time
+import argparse, json, os, re, time
 import citta_lib
 import look as look_mod
 import torch
@@ -63,9 +63,6 @@ def carica_capable(dtype):
     return pipe, CAPABLE_FALLBACK
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-STYLE = ("dark cinematic gothic illustration, night, fog and floating embers, deep teal "
-         "shadows with ember-orange accents, dramatic chiaroscuro lighting, painterly "
-         "digital art, highly detailed, movie poster composition, moody atmosphere")
 
 # Versione CORTA per il prompt positivo: CLIP tronca a 77 token, quindi lo stile
 # va MESSE PER PRIMO e il testo descrittivo viene tagliato se serve.
@@ -83,7 +80,7 @@ def epoca_breve(epoca):
     -> 'twentieth century'. Con il tokenizer giusto 1-3 token contro 10+."""
     if not epoca:
         return ""
-    m = _re.search(r'(\w+(?:teenth|tieth))\s+century', epoca.lower())
+    m = re.search(r'(\w+(?:teenth|tieth))\s+century', epoca.lower())
     if m:
         return m.group(1) + " century"
     for k in ("black death", "renaissance", "medieval", "longobard", "victorian",
@@ -146,7 +143,6 @@ def build_prompt(t, tok, max_tokens=72):
 # EPOCA: ogni tavola ha un campo "epoca" con il periodo storico preciso.
 # Se manca, viene estratto dall'overlay (anno, secolo, parole chiave).
 # L'epoca viene iniettata nel prompt come vincolo forte per bloccare anacronismi.
-import re as _re
 
 EPOCHE_MAP = {
     "sec IX": "ninth century AD, medieval",
@@ -179,60 +175,24 @@ def estrai_epoca(testo):
     """Estrae il periodo storico da un testo (overlay o prompt)."""
     t = testo.lower()
     # prima cerca anni espliciti (1277, 1450, ...)
-    m = _re.search(r'\b(1[0-9]{3})\b', testo)
+    m = re.search(r'\b(1[0-9]{3})\b', testo)
     if m:
         anno = int(m.group(1))
-        if anno < 500: return "early medieval period, 5th-6th century"
-        if anno < 1000: return "medieval period, middle ages"
-        if anno < 1300: return "high medieval period, 13th century"
-        if anno < 1500: return "late medieval / early renaissance period"
-        if anno < 1700: return "renaissance or early modern period"
-        return "early modern period"
+        if anno < 1300: return "thirteenth century AD, medieval high middle ages"
+        if anno < 1400: return "fourteenth century AD, late medieval period"
+        if anno < 1500: return "fifteenth century AD, early renaissance"
+        if anno < 1600: return "sixteenth century AD, renaissance period"
+        if anno < 1700: return "seventeenth century AD, baroque period"
+        if anno < 1800: return "eighteenth century AD, 1700s"
+        if anno < 1900: return "nineteenth century AD, 1800s"
+        return "twentieth century AD, modern era"
     # poi secoli e parole chiave
     for k, v in EPOCHE_MAP.items():
         if k.lower() in t:
             return v
     return "medieval period, middle ages"  # default sicuro
 
-def epoca_prompt(t):
-    """Restituisce la stringa epoca da iniettare nel prompt per questa tavola.
-    
-    REGOLA: ogni tavola DEVE avere il periodo storico esplicito nel prompt.
-    Se il campo "epoca" esiste, lo usiamo sempre (anche se il prompt contiene
-    parole generiche come "medieval" o "gothic" — servono il secolo preciso).
-    """
-    # usa il campo esplicito se presente
-    epoca = t.get("epoca", "").strip()
-    if not epoca:
-        # fallback: estrai da overlay + prompt
-        testo = (t.get("overlay", "") + " " + t.get("prompt", "")).strip()
-        epoca = estrai_epoca(testo)
-    
-    # Se l'epoca contiene già un secolo/anno specifico (es. "thirteenth century AD"),
-    # iniettalaa sempre. Solo se è generica (es. "medieval period") e il prompt
-    # ha già riferimenti, possiamo saltare.
-    prompt_lower = t["prompt"].lower()
-    #边界 di parola: "ad" non deve matchare "made"/"coiled" ecc.
-    ha_secolo = bool(_re.search(r'\b(century|centuries|ad\b|bc\b|anno|medieval|renaissance|middle ages)\b', prompt_lower))
-    epoca_generica = epoca in ["medieval period, middle ages", "early modern period"]
-    
-    if ha_secolo and epoca_generica:
-        return ""  # già presente nel prompt, epoca generica
-    
-    return f", {epoca}, period accurate, no anachronisms, no modern elements"
 
-# Anti-anacronismi globale: blocca elementi moderni in ogni prompt.
-ERA_FIX = ("period accurate historical setting, antique, no modern elements, "
-           "no modern buildings, no contemporary clothes, no electric lights, "
-           "no safety vests, no industrial equipment, no plastic, no glass windows modern")
-
-# Le figure sono il punto debole dei modelli: le teniamo lontane, di spalle, senza volti né mani.
-FIGURE_FIX = ("wide shot, human figures small in frame, seen from behind as dark silhouettes, "
-              "faces hidden in shadow, no visible hands, "
-              "EXACTLY ONE HEAD per figure, two arms only, no extra limbs, "
-              "every character appears exactly once, no duplicate characters, no twins, "
-              "both feet firmly planted on the stone floor, "
-              "single clean silhouette, anatomically correct")
 
 # Anti-artefatti universali: ogni prompt, sempre (SD-turbo a cfg=0 ignora i negativi,
 # ma qui funzionano come token positivi di stile; con SDXL diventeranno negativi veri).
