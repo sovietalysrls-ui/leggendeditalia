@@ -163,6 +163,30 @@ def _norm_titolo(t):
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", "".join(c for c in t if not unicodedata.combining(c))).split())
 
 
+def voce_coerente(overlay, voce):
+    """Il campo «voce» serve solo a far PRONUNCIARE meglio il testo su schermo: deve
+    dire la stessa frase. Se e' un pezzetto (un nome solo) o parla d'altro, e' un errore
+    dello scrittore e la voce leggerebbe la cosa sbagliata."""
+    o, v = _norm_titolo(overlay), _norm_titolo(voce)
+    if not v:
+        return False
+    if len(v) < 0.6 * len(o) or len(v) > 2.5 * len(o) + 20:
+        return False
+    po = {p[:5] for p in o.split() if len(p) >= 4}
+    pv = {p[:5] for p in v.split() if len(p) >= 4}
+    return not po or len(po & pv) >= 0.4 * len(po)
+
+
+def pulisci_voci(d, log=lambda m: None):
+    """toglie i campi «voce» che non corrispondono al testo su schermo. Ritorna quanti."""
+    tolti = 0
+    for t in d.get("tavole", []):
+        if (t.get("voce") or "").strip() and not voce_coerente(t.get("overlay", ""), t["voce"]):
+            log(f"  ✓ tavola {t.get('n')}: tolta una «voce» che non corrispondeva al testo («{t['voce'][:40]}»)")
+            t.pop("voce"); tolti += 1
+    return tolti
+
+
 def scegli_pagina(titolo, risultati):
     """Tra i risultati della ricerca Wikipedia sceglie la pagina giusta, o nessuna.
     1) la pagina che si chiama come il titolo; 2) la prima che non sia un campionato,
@@ -569,6 +593,7 @@ def scrivi(citta, titolo, keywords="", pid=None, log=print):
         log(f"  [warn] verifica incrociata saltata: {e}")
     # l'invito a seguire non sta piu' nell'ultima tavola: ha una schermata sua
     togli_invito_dalla_tavola(d)
+    pulisci_voci(d, log)          # dopo l'editor: una «voce» rimasta indietro leggerebbe la frase vecchia
     d["fonte"] = fonte
     if fonte == "wikipedia":
         d["fonte_titolo"] = trovato or ""
