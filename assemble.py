@@ -110,6 +110,13 @@ def make_carousel():
         img.convert("RGB").save(p, quality=92)
         paths.append(p)
         print("carousel:", p)
+    # schermata finale come ultima slide
+    fine = f"{FDIR}/chiusura.png"
+    if os.path.exists(fine):
+        p = f"{OUT}/carousel/chiusura.png"
+        fill_crop(Image.open(fine).convert("RGB"), 1080, 1350).save(p, quality=92)
+        paths.append(p)
+        print("carousel:", p)
     return paths
 
 def fill_crop(img, W, H):
@@ -199,6 +206,12 @@ def make_reel_frames(platform="ig"):
         img = watermark(img, cfg)
         p = f"{fdir}/frame_{t['n']:02d}.png"
         img.save(p)
+        paths.append(p)
+    # schermata finale (invito a seguire): senza filigrana, come la copertina
+    fine = f"{FDIR}/chiusura.png"
+    if os.path.exists(fine):
+        p = f"{fdir}/frame_99.png"
+        fill_crop(Image.open(fine).convert("RGB"), 1080, 1920).save(p)
         paths.append(p)
     return paths
 
@@ -295,6 +308,10 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
 
 if __name__ == "__main__":
     import shutil
+    # la schermata finale si ridisegna a ogni montaggio: cosi' c'e' sempre (anche
+    # nelle storie vecchie) e ha sempre i testi aggiornati
+    import cover as _cover
+    _cover.make_chiusura(SLUG, _C)
     make_carousel()
     voice = f"{OUT}/voce.wav" if os.path.exists(f"{OUT}/voce.wav") else None
     durate = f"{OUT}/durate_tavole.txt" if os.path.exists(f"{OUT}/durate_tavole.txt") else None

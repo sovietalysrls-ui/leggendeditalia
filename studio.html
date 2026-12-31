@@ -52,7 +52,7 @@ textarea,input{width:100%;background:#0e1319;color:#e6e2d8;border:1px solid #2c3
 textarea{min-height:64px} .voce{border-left:3px solid #8a6d2f}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .badge{font-size:11px;color:#8fa2b5}
-#coverCard{grid-template-columns:120px 1fr} #coverCard img{width:120px;height:213px} /* 120x213 = 9:16 esatto: niente piu' tagli laterali */
+#coverCard,#chiusuraCard{grid-template-columns:120px 1fr} #coverCard img,#chiusuraCard img{width:120px;height:213px} /* 120x213 = 9:16 esatto: niente piu' tagli laterali */
 #bar{position:sticky;bottom:0;background:#131a22;border-top:1px solid #2a3542;padding:12px 18px;display:flex;gap:14px;align-items:center;z-index:5;flex-wrap:wrap}
 #status{font-size:13px;color:#d8c78a}
 /* --- monitor di sistema (RAM/SWAP/VRAM/disco) --- */
@@ -829,6 +829,17 @@ function render(){
       <p style="font-size:13px;color:#8fa2b5">La voce apre con «${esc(DATA.apribile||'Storie, racconti e leggende')}.» e la copertina mostra il nome della città.</p>
     </div>
   </div>`;
+  const ch = DATA.chiusura || {};
+  const chiusura = `<div class="card" id="chiusuraCard">
+    <img src="/img/${slug}/chiusura.png" onclick="lb(this.src)" onerror="this.style.opacity=.15;this.title='compare al primo montaggio'">
+    <div>
+      <div class="row"><span class="badge">Schermata finale — invito a seguire</span></div>
+      <p style="font-size:13px;color:#8fa2b5">Chiude ogni reel, dopo l'ultima tavola. È uguale per tutte le storie.<br>
+      A schermo: «${esc([].concat(ch.grande||[]).join(' '))}» · «${esc([].concat(ch.domanda||[]).join(' '))}» · «${esc(ch.sotto||'')}»<br>
+      La voce dice: «${esc(ch.voce||'')}»<br>
+      I testi si cambiano nel file <code>citta_lib.py</code>, alla voce <code>CHIUSURA_DEFAULT</code>.</p>
+    </div>
+  </div>`;
   const n = DATA.cards.length;
   const pagine = Math.max(1, Math.ceil(n / PER_PAGINA));
   if (pagina >= pagine) pagina = pagine - 1;
@@ -858,7 +869,7 @@ function render(){
       </div>
     </div>
   </div>`;
-  document.getElementById('grid').innerHTML = '<div id="wfbar"></div>' + nav + cover + banner + slice.map(cardHTML).join('') + nav;
+  document.getElementById('grid').innerHTML = '<div id="wfbar"></div>' + nav + cover + banner + slice.map(cardHTML).join('') + chiusura + nav;
   aggiornaAzione(nImg);
   pollWf();
   const go = p => { pagina = Math.max(0, Math.min(pagine-1, p)); render(); window.scrollTo({top:0}) };

@@ -31,11 +31,6 @@ EPOCHE = [
     "twentieth century AD, modern era",
 ]
 
-# Invito a seguire il canale: finisce SEMPRE nell'ultima tavola (ruolo CTA), sia
-# scritto a schermo sia letto dalla voce. Per cambiarlo basta modificare questa riga.
-# {citta} diventa il nome della citta'. "\n" e' l'a capo sullo schermo.
-CTA_FRASE = "Seguimi per la prossima\nleggenda di {citta}."
-
 SYSTEM = (
     "Sei uno sceneggiatore italiano specializzato in reel di Instagram su storie, "
     "racconti e leggende di una citta'. Tono: dark, cinematico, misterioso, ma "
@@ -110,9 +105,8 @@ Regole ferree:
     deve essere la STESSA per tutte le 12 tavole. L'ultima tavola (CTA) non cambia
     mai epoca: se cita una canzone o un ricordo moderno, resta pur sempre nel
     periodo in cui si e' svolta la storia. Mai "medioevo" per fatti del 900.
-12. L'ultima tavola (ruolo CTA) ha due parti: prima UNA riga che chiude la
-    storia, poi l'invito a seguire il canale, scritto cosi':
-    "Seguimi per la prossima leggenda di {citta}."
+12. L'ultima tavola chiude la storia e basta. NON scrivere inviti a seguire,
+    a mettere like o a commentare: li aggiunge il programma in una schermata a parte.
 """
 
 
@@ -123,23 +117,26 @@ def a_capo(s):
     return re.sub(r"[ \t]*\s/\s[ \t]*", "\n", str(s or "")).strip()
 
 
-def assicura_cta(d, citta):
-    """Garantisce l'invito a seguire nell'ultima tavola. Il modello a volte lo
-    dimentica, e l'editor o il critico a volte lo tolgono: qui si controlla con
-    una regola fissa, dopo tutti i passaggi. Se c'e' gia' non tocca nulla."""
+def togli_invito_dalla_tavola(d):
+    """Dalla v2.8.15 l'invito a seguire ha una schermata sua, in fondo al reel.
+    Le versioni 2.8.12-2.8.14 lo aggiungevano in coda all'ultima tavola
+    ("Seguimi per la prossima / leggenda di <citta>."): qui si toglie, cosi' non
+    si sente due volte. Tocca SOLO quella frase esatta; il resto resta com'e'.
+    Ritorna True se ha tolto qualcosa."""
     tav = d.get("tavole") or []
     if not tav:
-        return d
-    t = tav[-1]
-    nome = str(citta).strip().title()
-    cta = CTA_FRASE.format(citta=nome)
-    ha_invito = lambda s: bool(re.search(r"\bsegui", str(s or ""), re.I))
-    if not ha_invito(t.get("overlay")):
-        t["overlay"] = (a_capo(t.get("overlay")) + "\n" + cta).strip()
-    if (t.get("voce") or "").strip() and not ha_invito(t["voce"]):
-        t["voce"] = t["voce"].strip().rstrip(".") + ". " + cta.replace("\n", " ")
-    t["ruolo"] = "CTA"
-    return d
+        return False
+    t, tolto = tav[-1], False
+    ov = str(t.get("overlay") or "")
+    nuovo = re.sub(r"\s*Seguimi per la prossima\s+leggenda di [^\n.]+\.?\s*$", "", ov).strip()
+    if nuovo != ov.strip() and nuovo:
+        t["overlay"], tolto = nuovo, True
+    vo = str(t.get("voce") or "")
+    if vo:
+        nuova = re.sub(r"\s*Seguimi per la prossima\s+leggenda di [^.]+\.?\s*$", "", vo).strip()
+        if nuova != vo.strip():
+            t["voce"], tolto = nuova, True
+    return tolto
 
 
 def _get(url, params, timeout=25):
@@ -462,11 +459,8 @@ def scrivi(citta, titolo, keywords="", pid=None, log=print):
         d = verifica_incrociata(d, citta, titolo, log)
     except Exception as e:
         log(f"  [warn] verifica incrociata saltata: {e}")
-    # ultimo passo, a regola fissa: l'invito a seguire c'e' sempre
-    prima = d["tavole"][-1]["overlay"]
-    d = assicura_cta(d, citta)
-    if d["tavole"][-1]["overlay"] != prima:
-        log("  invito a seguire aggiunto all'ultima tavola (mancava)")
+    # l'invito a seguire non sta piu' nell'ultima tavola: ha una schermata sua
+    togli_invito_dalla_tavola(d)
     return d
 
 

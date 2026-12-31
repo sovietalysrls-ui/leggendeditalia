@@ -81,6 +81,17 @@ def main():
             segments.append((data, len(data) / sr, t))
             os.remove(tmp)
             print(f"  {slug} tavola {t['n']:02d}: {len(data)/sr:.1f}s", flush=True)
+        # schermata finale: invito a mettere like, seguire e commentare
+        fine_text = pulisci(_cl.chiusura(_c).get("voce") or "")
+        if fine_text:
+            tmp = f"/tmp/kokoro_{slug}_fine.wav"
+            parla(fine_text, tmp, args.speed)
+            fdata, fsr = read_wav(tmp)
+            # 1,5 s di coda: la domanda resta a schermo un attimo dopo l'ultima parola
+            fsec = max(5.0, len(fdata) / fsr + 1.5)
+            segments.append((fdata, len(fdata) / fsr, {"n": 99, "chiusura": True, "sec_target": fsec}))
+            os.remove(tmp)
+            print(f"  {slug} CHIUSURA: {fsec:.1f}s", flush=True)
 
         # durata esatta per tavola (min 5s): il video userà questi stessi valori
         # e l'audio viene riempito di silenzio fino a essa -> sincrono perfetto

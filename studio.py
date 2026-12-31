@@ -160,7 +160,8 @@ def home():
              .replace("__VERSION__", VERSION).replace("__BUILD__", BUILD) \
              .replace("__CITTA_TITOLO__", info.get("titolo_sito", slug.upper())) \
              .replace("__DATA__", json.dumps({"titolo": d["titolo"], "cards": cards, "n_tavole": len(cards), \
-                                              "citta": citta, "apribile": info.get("apribile", "")})) \
+                                              "citta": citta, "apribile": info.get("apribile", ""),
+                                              "chiusura": citta_lib.chiusura(citta)})) \
              .replace("__HASREEL__", "1" if os.path.exists(reel) else "0") \
              .replace("__REELURL__", f"/video/{slug}?t={int(time.time())}")
 
@@ -474,7 +475,7 @@ def api_storia_elimina():
 # ---------------- montaggio ----------------
 def monta(slug):
     try:
-        _garantisci_cta(slug)
+        _sposta_invito(slug)
         set_status(slug, state="voce", msg="sintesi voce in corso (copertina + 12 tavole)...")
         r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug], capture_output=True, text=True, cwd=BASE)
         if r.returncode != 0:
@@ -826,8 +827,8 @@ def genera_tutto(slug, tutto=False, solo=None):
                 _log_line(slug, "generazione", f"✓ tutte le {len(da_fare)} immagini pronte")
 
             # --- fase voce ---
-            if _garantisci_cta(slug):
-                _log_line(slug, "voce", "✓ invito a seguire aggiunto all'ultima tavola (mancava)")
+            if _sposta_invito(slug):
+                _log_line(slug, "voce", "✓ invito a seguire tolto dall'ultima tavola: ora ha la sua schermata finale")
             _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
             set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
             r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug],
@@ -930,27 +931,19 @@ def status(slug):
     except Exception:
         return jsonify({"state": "", "msg": ""})
 
-def _garantisci_cta(slug):
-    """Prima di voce e montaggio: se l'ultima tavola non ha l'invito a seguire,
-    lo aggiunge e salva. Regola fissa (niente AI), vale anche per le storie
-    scritte prima che la regola esistesse. Ritorna True se ha aggiunto qualcosa."""
+def _sposta_invito(slug):
+    """Prima di voce e montaggio: se l'ultima tavola ha ancora l'invito a seguire
+    aggiunto dalle versioni 2.8.12-2.8.14, lo toglie (ora ha una schermata sua).
+    Ritorna True se ha cambiato qualcosa."""
     try:
-        if not (scrittore_storie.CTA_FRASE or "").strip():
-            return False                      # CTA_FRASE vuota = funzione spenta
         p = f"{dpath(slug)}/sceneggiatura.json"
         d = json_load_rob(p)
-        tav = d.get("tavole") or []
-        if not tav or str(tav[-1].get("overlay") or "").strip().upper().startswith("TODO"):
-            return False
-        prima = json.dumps(tav[-1], sort_keys=True, ensure_ascii=False)
-        citta = slug_citta(slug)
-        scrittore_storie.assicura_cta(d, citta_lib.REG.get(citta, {}).get("nome", citta))
-        if json.dumps(tav[-1], sort_keys=True, ensure_ascii=False) == prima:
-            return False
-        json_dump_atomic(d, p)
-        return True
+        if scrittore_storie.togli_invito_dalla_tavola(d):
+            json_dump_atomic(d, p)
+            return True
     except Exception:
-        return False
+        pass
+    return False
 
 def _reel_vecchio(d, slug, tavole=()):
     """Perche' il reel va rimontato: "testi" (testi salvati dopo il video),
