@@ -23,6 +23,11 @@ FONT_BADGE = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 script = json.load(open(f"{OUT}/sceneggiatura.json", encoding="utf-8"))
 tavole = script["tavole"]
+# storie scritte prima della v2.8.8 possono avere " / " al posto dell'a capo:
+# sul video deve andare l'a capo, mai la barra
+import re as _re
+for _t in tavole:
+    _t["overlay"] = _re.sub(r"[ \t]*\s/\s[ \t]*", "\n", str(_t.get("overlay") or "")).strip()
 N = len(tavole)
 
 def draw_text(draw, xy, text, font, fill=(245,240,230), shadow=True, align="left", spacing=6):

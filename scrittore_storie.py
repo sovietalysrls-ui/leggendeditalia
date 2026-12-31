@@ -108,6 +108,13 @@ Regole ferree:
 """
 
 
+def a_capo(s):
+    """L'editor e il critico ricevono le frasi con ' / ' al posto dell'a capo e
+    spesso lo restituiscono tale e quale: qui torna un a capo vero. Senza questo
+    la barra finiva scritta sul video ('Anno 1333. / La terra...')."""
+    return re.sub(r"[ \t]*\s/\s[ \t]*", "\n", str(s or "")).strip()
+
+
 def _get(url, params, timeout=25):
     q = urllib.parse.urlencode(params)
     req = urllib.request.Request(f"{url}?{q}", headers={"User-Agent": "MilanoIG/1.7"})
@@ -189,7 +196,7 @@ def valida(d, citta, titolo):
         raise ValueError(f"tavole insufficienti: {len(tav) if isinstance(tav, list) else 0}")
     out = []
     for i, t in enumerate(tav[:N_TAVOLE]):
-        ov = (t.get("overlay") or "").strip()
+        ov = a_capo(t.get("overlay"))
         pr = (t.get("prompt") or "").strip()
         if not ov:
             ov = f"{titolo} — tavola {i + 1}"
@@ -266,7 +273,7 @@ def editor_overlay(d, citta, titolo, log=print):
                          f"{len(out) if isinstance(out, list) else '?' }")
     n_mod = 0
     for t, nuova in zip(tav, out):
-        nuova = str(nuova).strip()
+        nuova = a_capo(nuova)
         if nuova and nuova.replace("\n", " / ") != t["overlay"].replace("\n", " / "):
             t["overlay"] = nuova
             n_mod += 1
@@ -339,7 +346,7 @@ def critica_fatti(d, citta, titolo, art, log=print):
                          f"{len(out) if isinstance(out, list) else '?'}")
     n_mod = 0
     for t, nuova in zip(tav, out):
-        nuova = str(nuova).strip()
+        nuova = a_capo(nuova)
         if nuova and nuova.replace("\n", " / ") != t["overlay"].replace("\n", " / "):
             t["overlay"] = nuova
             n_mod += 1

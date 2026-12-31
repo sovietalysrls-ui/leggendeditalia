@@ -39,6 +39,11 @@ button.sec{background:#2c3a49} button:disabled{opacity:.5;cursor:wait}
 .bar-grp>.bar-label{font-size:10.5px;color:#8fa2b5;text-transform:uppercase;letter-spacing:.07em}
 .bar-grp>.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
 .az-nota{font-size:12.5px;color:#8fa2b5;line-height:1.45;margin:-4px 0 4px}
+#avvisoMod{display:none;width:100%;background:#3a2f12;border:1px solid #c9a24a;color:#f3e3ad;border-radius:8px;padding:9px 250px 9px 14px;font-size:14px;line-height:1.5}
+#avvisoMod b{color:#fff}
+#bar button.evid{background:#b8860b;box-shadow:0 0 0 2px #f0c85a;animation:pulse 1.6s ease-in-out infinite}
+#bar button.evid small{color:#fff;font-weight:600}
+textarea.mod{border-color:#c9a24a !important;box-shadow:0 0 0 1px #c9a24a}
 main{padding:18px;max-width:1280px;margin:0 auto;flex:1;width:100%}
 .card{background:#141b24;border:1px solid #263140;border-radius:10px;padding:12px;margin-bottom:16px;display:grid;grid-template-columns:180px 1fr;gap:14px}
 .card img{width:180px;height:320px;object-fit:cover;border-radius:6px;cursor:pointer}
@@ -206,6 +211,7 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
   </div>
 </div>
 <div id="bar">
+  <div id="avvisoMod"></div>
   <div class="bar-grp">
     <span class="bar-label">Fai tutto</span>
     <div class="row">
@@ -410,6 +416,47 @@ async function eliminaStoria(){
     alert('❌ ' + String(e)); b.disabled=false; b.textContent='🗑 Elimina storia';
   }
 }
+// ---- testi cambiati: dico QUALE pulsante premere e lo evidenzio ----
+let _modificato = false;    // hai scritto nella pagina e non hai ancora salvato
+let _reelVecchio = false;   // i testi salvati sono più nuovi del video (lo dice il server)
+const PICCOLO = {};         // descrizione originale di ogni pulsante, per rimetterla a posto
+function aggiornaAvviso(){
+  const av = document.getElementById('avvisoMod'); if (!av) return;
+  const scheletro = DATA.cards.some(c => /TODO/.test(c.overlay||''));
+  const nImg = DATA.cards.filter(c => !c.has_img).length;
+  const occupato = document.getElementById('genBtn').disabled;
+  let target = null, testo = '', sotto = '';
+  if (!occupato && !scheletro) {
+    if (_modificato && nImg > 0) {
+      target = 'genBtn'; sotto = '← premi qui: testi cambiati';
+      testo = '✏️ <b>Hai cambiato i testi.</b> Premi <b>🚀 Fai tutto</b>: salva i testi e completa immagini, voce e reel.';
+    } else if (_modificato) {
+      target = 'btnVoce'; sotto = '← premi qui: testi cambiati';
+      testo = '✏️ <b>Hai cambiato i testi.</b> Premi <b>🎬 Rimonta il reel</b> per avere voce, scritte e video corretti. '
+            + '«Salva testi» da solo <b>non</b> rifà il video.';
+    } else if (_reelVecchio && nImg == 0) {
+      target = 'btnVoce'; sotto = '← premi qui: video da aggiornare';
+      testo = '⚠ <b>I testi sono salvati, ma il video è ancora quello vecchio.</b> Premi <b>🎬 Rimonta il reel</b> per aggiornarlo.';
+    }
+  }
+  ['genBtn','btnVoce'].forEach(id => {
+    const b = document.getElementById(id), sm = b.querySelector('small');
+    if (sm && PICCOLO[id] === undefined) PICCOLO[id] = sm.textContent;
+    b.classList.toggle('evid', id === target);
+    if (sm) sm.textContent = (id === target) ? sotto : PICCOLO[id];
+  });
+  av.innerHTML = testo; av.style.display = testo ? 'block' : 'none';
+}
+// una sola volta per tutta la pagina: ogni lettera scritta finisce in DATA, così
+// cambiando pagina di tavole non si perde niente e il salvataggio le prende tutte
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (!t.matches || !t.matches('#grid textarea[data-f]')) return;
+  const c = DATA.cards.find(x => x.n == parseInt(t.dataset.n)); if (!c) return;
+  c[t.dataset.f] = t.value; c._mod = true;
+  t.classList.add('mod');
+  _modificato = true; aggiornaAvviso();
+});
 function aggiornaAzione(nImg){
   const scheletro = DATA.cards.some(c => /TODO/.test(c.overlay||''));
   const t = document.getElementById('azioneTitolo');
@@ -628,6 +675,8 @@ pollSys(); setInterval(pollSys, 3000);
 async function pollWf(){
   let w;
   try{ w = await (await fetch('/api/wf/'+slug)).json(); }catch(e){ return; }
+  if (!_modificato) { _reelVecchio = !!w.reel_vecchio; }
+  aggiornaAvviso();
   const err = w.stato == 'errore';
   const steps = [
     {t:'✍️ Testo', done: w.n>0 && w.testi==w.n,
@@ -727,7 +776,7 @@ function cardHTML(c, i) {
     <div>
       <div class="row"><span class="badge">Tavola ${c.n} · ${c.ruolo}</span>${c.has_img?'':' <span class="badge" style="color:#c9a24a">⚠ immagine non ancora generata</span>'}</div>
       <label>Testo su schermo</label>
-      <textarea data-n="${c.n}" data-f="overlay">${esc(c.overlay)}</textarea>
+      <textarea data-n="${c.n}" data-f="overlay"${c._mod?' class="mod"':''}>${esc(c.overlay)}</textarea>
       <label>Voce narrante (vuota = legge il testo su schermo — scrivi qui solo se serve una pronuncia speciale)</label>
       <textarea class="voce" data-n="${c.n}" data-f="voce" placeholder="${esc(c.overlay.replace(/\n/g,' '))}">${esc(c.voce||'')}</textarea>
       ${c.voce?`<div class="row" style="margin-top:2px"><span style="font-size:11.5px;color:#c9a24a">⚠️ la voce legge QUESTO testo (non quello su schermo) — <button class="sec" data-a="vuotavoce" data-n="${c.n}" style="padding:2px 8px;font-size:11px">🧹 svuota e usa il testo su schermo</button></span></div>`:''}
@@ -795,6 +844,8 @@ function render(){
   const bp = document.getElementById('pgPrev'); if (bp) bp.onclick = () => go(pagina-1);
   const bn = document.getElementById('pgNext'); if (bn) bn.onclick = () => go(pagina+1);
   const bg = document.getElementById('pgGo'); if (bg) bg.onchange = () => go(parseInt(bg.value));
+  if (render._ascolto) return;
+  render._ascolto = true;
   document.getElementById('grid').addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b) return;
     const n = parseInt(b.dataset.n), i = DATA.cards.findIndex(c => c.n == n);
@@ -804,9 +855,11 @@ function render(){
       const ov = document.querySelector(`textarea[data-n="${n}"][data-f="overlay"]`);
       const text = (ta.value.trim() || ov.value.trim());
       st.innerHTML = '<span class="spin">⏳</span> sintesi…';
-      await fetch('/api/preview', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n,text})});
+      const rp = await fetch('/api/preview', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n,text})});
+      const jr = await rp.json().catch(() => ({}));
+      if (!rp.ok || !jr.ok) { st.textContent = '❌ anteprima voce fallita' + (jr.msg ? ': ' + String(jr.msg).slice(-120) : ''); return; }
       st.innerHTML = '';
-      const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play();
+      const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play().catch(() => {});
     }
     if (b.dataset.a == 'regen') {
       if (!confirm('Rigenerare la tavola ' + n + ' con un nuovo seed? L\'attuale verrà salvata nella cronologia delle versioni.')) return;
@@ -820,6 +873,8 @@ function render(){
     }
     if (b.dataset.a == 'vuotavoce') {
       const tv = document.querySelector(`textarea[data-n="${n}"][data-f="voce"]`);
+      const cc = DATA.cards.find(x => x.n == n); if (cc) { cc.voce = ''; cc._mod = true; }
+      _modificato = true; aggiornaAvviso();
       if (tv) { tv.value = ''; const ov = document.querySelector(`textarea[data-n="${n}"][data-f="overlay"]`);
                 tv.placeholder = ov ? ov.value.replace(/\n/g,' ') : ''; }
       b.closest('.row').remove();
@@ -849,14 +904,18 @@ async function pollRegen(slug, n, i) {
 function lb(src){const l=document.getElementById('lightbox');l.querySelector('img').src=src;l.style.display='flex';}
 
 async function salvaTesti() {
-  const tavole = [...document.querySelectorAll('textarea')].map(t => {
-    const ta = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="overlay"]`);
-    const tv = document.querySelector(`textarea[data-n="${t.dataset.n}"][data-f="voce"]`);
-    return {n: parseInt(t.dataset.n), overlay: ta.value, voce: tv.value};
-  });
+  // tutte le tavole della storia, non solo quelle della pagina che hai davanti
+  const tavole = DATA.cards.map(c => ({n: c.n, overlay: c.overlay || '', voce: c.voce || ''}));
   const r = await fetch('/api/save', {method:'POST',headers:{'Content-Type':'application/json'},
     body: JSON.stringify({slug, tavole, titolo: document.getElementById('titolo').value})});
   document.getElementById('status').textContent = r.ok ? '✓ testi salvati' : '❌ errore salvataggio';
+  if (r.ok) {
+    if (_modificato && HASREEL) _reelVecchio = true;   // salvati: ora è il video a essere vecchio
+    _modificato = false;
+    DATA.cards.forEach(c => { c._mod = false; });
+    document.querySelectorAll('textarea.mod').forEach(t => t.classList.remove('mod'));
+    aggiornaAvviso();
+  }
   return r.ok;
 }
 document.getElementById('salva').onclick = salvaTesti;

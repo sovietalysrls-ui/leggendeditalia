@@ -146,7 +146,7 @@ def home():
         if os.path.isdir(hdir):
             hist = sorted((f for f in os.listdir(hdir) if f.startswith(f"tavola_{n:02d}_") and f.endswith(".png")),
                           reverse=True)
-        cards.append({"n": n, "overlay": t["overlay"], "voce": t.get("voce", ""),
+        cards.append({"n": n, "overlay": scrittore_storie.a_capo(t["overlay"]), "voce": t.get("voce", ""),
                       "ruolo": t.get("ruolo", ""), "has_bak": has_bak, "hist": hist,
                       "has_img": os.path.exists(f"{dpath(slug)}/images/tavola_{n:02d}.png")})
     reel = f"{dpath(slug)}/reel_{slug}.mp4"
@@ -190,6 +190,8 @@ def save():
         return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     p = f"{dpath(slug)}/sceneggiatura.json"
     d = json_load_rob(p)
+    prima = json.dumps(d, sort_keys=True, ensure_ascii=False)
+    titolo_prima = d.get("titolo")
     for item in b["tavole"]:
         for t in d["tavole"]:
             if t["n"] == item["n"]:
@@ -200,11 +202,13 @@ def save():
                     t.pop("voce", None)
     if b.get("titolo") is not None:
         d["titolo"] = b["titolo"]
-    json_dump_atomic(d, p)
-    if b.get("titolo") is not None:
+    cambiato = json.dumps(d, sort_keys=True, ensure_ascii=False) != prima
+    if cambiato:
+        json_dump_atomic(d, p)
+    if d.get("titolo") != titolo_prima:
         subprocess.run([PY, f"{BASE}/cover.py", "--slug", slug,
                         "--citta", slug_citta(slug)], capture_output=True)
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "cambiato": cambiato})
 
 # ---------------- anteprima voce per tavola ----------------
 @app.post("/api/preview")
@@ -926,6 +930,16 @@ def status(slug):
     except Exception:
         return jsonify({"state": "", "msg": ""})
 
+def _reel_vecchio(d, slug):
+    """True se i testi salvati sono più nuovi del video: il reel va rimontato."""
+    try:
+        reel = f"{d}/reel_{slug}.mp4"
+        if not os.path.exists(reel):
+            return False
+        return os.path.getmtime(f"{d}/sceneggiatura.json") > os.path.getmtime(reel) + 1
+    except OSError:
+        return False
+
 @app.get("/api/wf/<slug>")
 def workflow(slug):
     """Checklist del workflow in stile Salesforce: a che punto e' la storia.
@@ -955,6 +969,7 @@ def workflow(slug):
         "musica": os.path.exists(f"{d}/musica.wav"),
         "video": os.path.exists(f"{d}/reel_{slug}.mp4"),
         "video_tt": os.path.exists(f"{d}/reel_{slug}_TikTok.mp4"),
+        "reel_vecchio": _reel_vecchio(d, slug),
         "stato": st.get("state", ""),
         "gen_i": st.get("gen_i", 0), "gen_tot": st.get("gen_tot", 0),
     })
