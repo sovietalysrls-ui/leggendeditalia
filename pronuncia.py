@@ -25,6 +25,7 @@ Le correzioni valgono SOLO per l'audio: i testi a schermo restano scritti giusti
 Tutto qui e' a regola fissa (niente AI): stesso testo, stessa lettura.
 Solo libreria standard: lo importano sia lo studio sia voice.py (ambiente di Kokoro).
 """
+import numeri
 import json, os, re, shutil, subprocess, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -270,7 +271,8 @@ def _accenti(testo, dati):
 def per_la_voce(testo):
     """il testo com'e' scritto -> il testo come va detto (pronunce, poi 'ancora', poi accenti)."""
     regole, accenti = _carica()
-    t = regole.applica(str(testo or ""))
+    t = regole.applica(str(testo or ""))      # prima le tue correzioni: vincono su tutto
+    t = numeri.per_la_voce(t)                 # poi i numeri: 400 -> quattrocento, Federico II -> Federico secondo
     return _accenti(_omografi(t), accenti)
 
 
