@@ -70,6 +70,45 @@ def json_dump_atomic(d, p):
     os.replace(tmp, p)
 
 _status_lock = threading.Lock()
+# ---- INTERROMPI: un solo lavoro alla volta, quindi un solo lavoro da fermare ----
+_lavoro = {"slug": "", "proc": None}     # storia in lavorazione e programma esterno in corso
+
+def _controlla_stop():
+    if scrittore_storie.STOP.is_set():
+        raise scrittore_storie.Interrotto()
+
+def _esegui(cmd, cwd=None):
+    """come subprocess.run(capture_output=True, text=True), ma interrompibile:
+    il programma parte in un gruppo suo, cosi' «Interrompi» chiude lui e i suoi
+    figli (es. ffmpeg lanciato dal montaggio)."""
+    _controlla_stop()
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            cwd=cwd or BASE, start_new_session=True)
+    _lavoro["proc"] = proc
+    try:
+        out, err = proc.communicate()
+    finally:
+        _lavoro["proc"] = None
+    _controlla_stop()
+    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+def _inizio_lavoro(slug):
+    scrittore_storie.STOP.clear()
+    _lavoro["slug"] = slug
+
+def _fine_interrotto(slug):
+    """chiusura pulita dopo «Interrompi»: stato chiaro, niente file a meta'."""
+    try:
+        d = dpath(slug)
+        for f in os.listdir(d):
+            if f.startswith(".inlavorazione_"):
+                os.remove(os.path.join(d, f))
+    except OSError:
+        pass
+    _gpu_choice_ev.pop(slug, None)
+    _log_line(slug, "interrotto", "⏹ interrotto da te. Quello che era già pronto resta.")
+    set_status(slug, state="interrotto", msg="interrotto: quello che era già pronto resta", regen_n=0)
+
 # UN SOLO lavoro pesante alla volta in tutto lo studio: scrittura testi,
 # generazione, rigenerazione di una tavola. Prima lo scrittore aveva un
 # lucchetto suo e poteva partire insieme a «Fai tutto» sulla stessa storia.
@@ -245,9 +284,9 @@ def regen():
     def work():
         with _gen_lock:
             try:
+                _inizio_lavoro(slug)
                 set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
-                r = subprocess.run([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)],
-                                   capture_output=True, text=True, cwd=BASE)
+                r = _esegui([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)])
                 if r.returncode != 0:
                     set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
                 else:
@@ -255,8 +294,13 @@ def regen():
                     # per alcuni minuti a ogni 🎲 (4 immagini = 4 montaggi). Ora la pagina
                     # avvisa che il video e' vecchio e si rimonta UNA volta, quando si vuole.
                     set_status(slug, regen_n=0, state="", msg="")
+            except scrittore_storie.Interrotto:
+                _fine_interrotto(slug)
             except Exception as e:
                 set_status(slug, regen_n=0, state="errore", msg=str(e)[:200])
+            finally:
+                _lavoro["slug"] = ""
+                scrittore_storie.STOP.clear()
     threading.Thread(target=work, daemon=True).start()
     return jsonify({"ok": True})
 
@@ -302,6 +346,7 @@ def _scrivi_bg(slug, pid=None):
     citta = slug_citta(slug)
     with _gen_lock:
         try:
+            _inizio_lavoro(slug)
             _log_line(slug, "scrittura", f"✍️ scrittore locale: {scrittore_storie.MODEL} (ollama, CPU) — cerco la fonte e scrivo le tavole…")
             set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (10-30 min su CPU)...")
             storia = citta_lib.archivio(citta).get(slug, {})
@@ -321,9 +366,14 @@ def _scrivi_bg(slug, pid=None):
                            capture_output=True)
             _log_line(slug, "scrittura", f"✓ scrittura completata: {len(out['tavole'])} tavole — ora puoi generaLe le immagini sul testo definitivo")
             set_status(slug, state="pronto", msg=f"scrittura completata: {len(out['tavole'])} tavole")
+        except scrittore_storie.Interrotto:
+            _fine_interrotto(slug)
         except Exception as e:
             _log_line(slug, "errore", f"scrittura fallita: {str(e)[:200]}")
             set_status(slug, state="errore", msg=f"scrittura fallita: {e}")
+        finally:
+            _lavoro["slug"] = ""
+            scrittore_storie.STOP.clear()
 
 @app.post("/api/storia_scrivi")
 def api_storia_scrivi():
@@ -486,8 +536,7 @@ def monta(slug):
         try:
             if os.path.exists(f"{dpath(slug)}/musica.wav"):
                 os.remove(f"{dpath(slug)}/musica.wav")
-            rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
-                                capture_output=True, text=True, cwd=BASE)
+            rm = _esegui([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug])
             if rm.returncode != 0:
                 print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}", flush=True)
         except Exception:
@@ -614,6 +663,7 @@ def _scelta_motore_gpu(slug, n_img):
                    gpu_ext=[{"pid": p, "mb": mb, "nome": n} for p, mb, n in ext],
                    vram=free)
         ev.wait(timeout=3600)   # 1 ora: se non rispondi, fallback CPU
+        _controlla_stop()       # «Interrompi» premuto mentre il popup aspettava
         choice = _gpu_choice_res.pop(slug, None)
         _gpu_choice_ev.pop(slug, None)
         if choice == "svuota":
@@ -667,6 +717,7 @@ def genera_tutto(slug, tutto=False, solo=None):
     """
     with _gen_lock:
         try:
+            _inizio_lavoro(slug)
             d = dpath(slug)
             citta = slug_citta(slug)
             doc = _archivio_doc(citta, slug)
@@ -782,9 +833,11 @@ def genera_tutto(slug, tutto=False, solo=None):
                                "--tavola", *[str(n) for n in tavole]]
                         if tutto or solo == 'immagini':
                             cmd += ["--seed", str(random.randint(1, 10**9))]
+                        _controlla_stop()
                         proc = subprocess.Popen(cmd,
                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                                text=True, cwd=BASE)
+                                                text=True, cwd=BASE, start_new_session=True)
+                        _lavoro["proc"] = proc
                         for line in proc.stdout:
                             line = line.rstrip("\n")
                             lf.write(line + "\n"); lf.flush()
@@ -801,6 +854,8 @@ def genera_tutto(slug, tutto=False, solo=None):
                             elif s.startswith("Carico") or "ERRORE" in s:
                                 _log_line(slug, "generazione", s[:160])
                         rc = proc.wait()
+                        _lavoro["proc"] = None
+                    _controlla_stop()
                     return rc, tail
 
                 rc, tail = _batch_immagini(da_fare)
@@ -831,8 +886,7 @@ def genera_tutto(slug, tutto=False, solo=None):
                 _log_line(slug, "voce", "✓ invito a seguire tolto dall'ultima tavola: ora ha la sua schermata finale")
             _log_line(slug, "voce", "sintesi voce (copertina + tavole)…")
             set_status(slug, state="voce", msg="sintesi voce (copertina + tavole)...")
-            r = subprocess.run([PYVOICE, f"{BASE}/voice.py", "--slug", slug],
-                               capture_output=True, text=True, cwd=BASE)
+            r = _esegui([PYVOICE, f"{BASE}/voice.py", "--slug", slug])
             if r.returncode != 0:
                 set_status(slug, state="errore", msg="voce fallita: " + (r.stderr or r.stdout)[-300:])
                 return
@@ -845,8 +899,7 @@ def genera_tutto(slug, tutto=False, solo=None):
             musica_ok = True
             if os.path.exists(f"{d}/musica.wav"):
                 os.remove(f"{d}/musica.wav")
-            rm = subprocess.run([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug],
-                                capture_output=True, text=True, cwd=BASE)
+            rm = _esegui([PYVOICE, f"{BASE}/synth_music.py", "--slug", slug])
             if rm.returncode != 0 or not os.path.exists(f"{d}/musica.wav"):
                 musica_ok = False
                 print(f"[{slug}] ATT: musica fallita: {(rm.stderr or rm.stdout)[-300:]}",
@@ -857,16 +910,20 @@ def genera_tutto(slug, tutto=False, solo=None):
             # --- fase montaggio ---
             _log_line(slug, "montaggio", "voce+musica pronte — montaggio reel IG + TikTok + carousel")
             set_status(slug, state="montaggio", msg="montaggio reel IG + TikTok + carousel...")
-            r = subprocess.run([PY, f"{BASE}/assemble.py", "--slug", slug],
-                               capture_output=True, text=True, cwd=BASE)
+            r = _esegui([PY, f"{BASE}/assemble.py", "--slug", slug])
             if r.returncode != 0:
                 set_status(slug, state="errore", msg="montaggio fallito: " + (r.stderr or r.stdout)[-300:])
                 return
             _log_line(slug, "fatto", "✓ tutto completato — reel IG + TikTok pronti")
             set_status(slug, state="fatto", msg="reel IG + TikTok pronti")
+        except scrittore_storie.Interrotto:
+            _fine_interrotto(slug)
         except Exception as e:
             _log_line(slug, "errore", str(e)[:300])
             set_status(slug, state="errore", msg=str(e)[:300])
+        finally:
+            _lavoro["slug"] = ""
+            scrittore_storie.STOP.clear()
 
 @app.post("/api/genera")
 def genera_start():
@@ -879,6 +936,30 @@ def genera_start():
     _gen_logs.pop(slug, None)
     threading.Thread(target=genera_tutto, args=(slug, bool(b.get("tutto")), b.get("solo")), daemon=True).start()
     return jsonify({"ok": True})
+
+@app.post("/api/interrompi")
+def interrompi():
+    """Ferma il lavoro in corso, qualunque sia e di qualunque storia sia."""
+    if not _gen_lock.locked():
+        return jsonify({"ok": False, "msg": "Non c'è nessun lavoro in corso."}), 409
+    slug = _lavoro["slug"]
+    scrittore_storie.ferma()                       # scrittura: chiude il collegamento con Ollama
+    for ev in list(_gpu_choice_ev.values()):       # popup «GPU occupata» in attesa
+        ev.set()
+    p = _lavoro["proc"]                            # immagini, voce, musica, montaggio
+    if p is not None and p.poll() is None:
+        try:
+            os.killpg(p.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        def _forza(pp=p):
+            if pp.poll() is None:
+                try:
+                    os.killpg(pp.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+        threading.Timer(5, _forza).start()
+    return jsonify({"ok": True, "slug": slug})
 
 @app.post("/api/gpu_choice")
 def gpu_choice():
@@ -919,6 +1000,7 @@ def sysinfo():
         "swap": {"used": sw.used, "total": sw.total},
         "disk": {"used": d.used, "total": d.total},
         "gpu": gpu,
+        "lavoro": (_lavoro["slug"] or "?") if _gen_lock.locked() else "",
     })
 
 @app.get("/api/status/<slug>")

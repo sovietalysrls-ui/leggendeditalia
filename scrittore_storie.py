@@ -9,7 +9,7 @@ Uso:
 
 Da studio:  POST /api/storia_scrivi {slug}
 """
-import json, os, re, sys, time, urllib.request, urllib.parse
+import http.client, json, os, re, socket, sys, threading, time, urllib.request, urllib.parse
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.environ.get("SCRITTORE_MODEL", "gemma4:26b")
@@ -176,19 +176,81 @@ def articolo(pid, maxc=6500):
     return ""
 
 
+class Interrotto(BaseException):
+    """L'utente ha premuto «Interrompi». E' una BaseException apposta: cosi' i
+    vari `except Exception` sparsi (che ritentano o proseguono) non la fermano."""
+
+
+STOP = threading.Event()      # acceso da ferma(): chi lavora controlla e si ferma
+_conn_attiva = [None]         # collegamento a Ollama in corso, per poterlo chiudere da fuori
+
+
+def ferma():
+    """Ferma la scrittura in corso: chiude il collegamento con Ollama (che cosi'
+    smette di generare) e segnala a tutti i passaggi di non proseguire."""
+    STOP.set()
+    c = _conn_attiva[0]
+    try:
+        if c is not None and c.sock is not None:
+            c.sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 def _ollama(prompt, maxtok=3200, ctx=14336, temp=0.7):
+    """Chiede il testo a Ollama. La risposta arriva a pezzi ("stream"): cosi' si
+    puo' interrompere a meta' invece di aspettare anche mezz'ora la fine."""
+    if STOP.is_set():
+        raise Interrotto()
     body = {
         "model": MODEL,
         "messages": [{"role": "system", "content": SYSTEM},
                      {"role": "user", "content": prompt}],
-        "stream": False, "think": False,
+        "stream": True, "think": False,
         "options": {"num_gpu": 0, "num_ctx": ctx, "num_predict": maxtok,
                     "temperature": temp, "repeat_penalty": 1.1},
     }
-    req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1800) as r:
-        return json.load(r)["message"]["content"]
+    u = urllib.parse.urlparse(OLLAMA)
+    Conn = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+    conn = Conn(u.hostname, u.port or (443 if u.scheme == "https" else 80), timeout=1800)
+    _conn_attiva[0] = conn
+    try:
+        conn.request("POST", (u.path.rstrip("/") or "") + "/api/chat", body=json.dumps(body).encode(),
+                     headers={"Content-Type": "application/json"})
+        r = conn.getresponse()
+        if r.status != 200:
+            raise RuntimeError(f"Ollama ha risposto {r.status}: {r.read()[:300].decode('utf-8', 'replace')}")
+        parti, finita = [], False
+        for riga in r:
+            if STOP.is_set():
+                raise Interrotto()
+            riga = riga.strip()
+            if not riga:
+                continue
+            j = json.loads(riga)
+            if j.get("error"):
+                raise RuntimeError(f"Ollama: {j['error']}")
+            parti.append((j.get("message") or {}).get("content") or "")
+            if j.get("done"):
+                finita = True
+                break
+        if STOP.is_set():          # collegamento chiuso da noi a meta' risposta
+            raise Interrotto()
+        if not finita:
+            raise RuntimeError("Ollama ha chiuso il collegamento a metà risposta")
+        return "".join(parti)
+    except Interrotto:
+        raise
+    except Exception:
+        if STOP.is_set():          # il collegamento e' caduto perche' l'abbiamo chiuso noi
+            raise Interrotto()
+        raise
+    finally:
+        _conn_attiva[0] = None
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 def _estrai_json(testo):
