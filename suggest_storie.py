@@ -74,7 +74,7 @@ def _introduzioni(pids):
     out = {}
     pids = list(pids)
     for i in range(0, len(pids), 20):
-        time.sleep(0.6)
+        _pausa(0.6)
         try:
             r = _get(API, {"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
                            "exlimit": 20, "pageids": "|".join(str(x) for x in pids[i:i + 20]), "format": "json"})
@@ -82,7 +82,7 @@ def _introduzioni(pids):
                 out[pg.get("pageid")] = _strip(pg.get("extract", ""))
         except Exception:
             pass
-        time.sleep(0.4)
+        _pausa(0.4)
     return out
 
 
@@ -96,23 +96,64 @@ def _dalla_categoria(nome, tipo="page"):
         return []
 
 
+import hashlib, os
 ERRORI = []      # cosa e' andato storto nell'ultima ricerca (per dirlo, non per nasconderlo)
+PASSO = {"n": 0, "cosa": ""}     # a che punto e' la ricerca in corso (la pagina lo mostra)
+AVVISO = [""]    # frase per l'utente sull'ultima ricerca ("" = tutto bene)
+TEMPO_MASSIMO = 45          # secondi: oltre, la ricerca si ferma e mostra quello che ha
+GIORNI_MEMORIA = 7          # le risposte di Wikipedia si tengono sul disco per questi giorni
+CARTELLA_MEMORIA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memoria_wikipedia")
+_stato = {"scadenza": 0.0, "falliti": 0, "ultima": 0.0}
+
+
+def _pausa(sec):
+    """le pause le fa _get, e solo quando chiede davvero a Wikipedia."""
 
 
 def _get(url, params):
-    """una richiesta a Wikipedia. Se risponde «troppe richieste» aspetta e riprova (3 volte)."""
+    """Una richiesta a Wikipedia, con tre protezioni:
+    - memoria su disco: la stessa domanda, per 7 giorni, non viene rifatta;
+    - limite di tempo dell'intera ricerca: oltre, non si chiede piu' niente;
+    - se Wikipedia rifiuta 3 volte, si smette di insistere."""
+    chiave = hashlib.sha1(json.dumps(params, sort_keys=True).encode()).hexdigest()[:20]
+    f = os.path.join(CARTELLA_MEMORIA, chiave + ".json")
+    try:
+        if time.time() - os.path.getmtime(f) < GIORNI_MEMORIA * 86400:
+            return json.load(open(f, encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    if _stato["falliti"] >= 3:
+        raise RuntimeError("Wikipedia sta rifiutando le richieste")
     q = urllib.parse.urlencode(params)
     req = urllib.request.Request(f"{url}?{q}", headers=UA)
     ultimo = None
-    for attesa in (0, 3, 8):
-        if attesa:
-            time.sleep(attesa)
+    for tentativo in (1, 2):
+        resta = _stato["scadenza"] - time.time()
+        if resta < 2:
+            ERRORI.append("tempo scaduto")
+            raise TimeoutError("tempo massimo della ricerca superato")
+        time.sleep(max(0.0, 0.7 - (time.time() - _stato["ultima"])))     # mai piu' di una richiesta ogni 0,7 s
+        _stato["ultima"] = time.time()
         try:
-            return json.load(urllib.request.urlopen(req, timeout=20))
+            d = json.load(urllib.request.urlopen(req, timeout=min(12, resta)))
+            try:
+                os.makedirs(CARTELLA_MEMORIA, exist_ok=True)
+                with open(f + ".tmp", "w", encoding="utf-8") as fh:
+                    json.dump(d, fh, ensure_ascii=False)
+                os.replace(f + ".tmp", f)
+            except OSError:
+                pass
+            return d
         except Exception as e:
             ultimo = e
-            if getattr(e, "code", None) not in (429, 503) and "Expecting value" not in str(e):
+            if getattr(e, "code", None) not in (429, 503) or tentativo == 2:
                 break
+            try:
+                attesa = min(5, int(e.headers.get("Retry-After", 2)))
+            except Exception:
+                attesa = 2
+            time.sleep(min(attesa, max(0, _stato["scadenza"] - time.time() - 2)))
+    _stato["falliti"] += 1
     ERRORI.append(f"{params.get('list') or params.get('prop')}: {str(ultimo)[:80]}")
     raise ultimo
 
@@ -190,15 +231,18 @@ def cerca(citta, n=8, spiega=None):
         nome_citta = citta.title()
     visti = {}
     del ERRORI[:]
+    AVVISO[0] = ""
+    _stato.update(scadenza=time.time() + TEMPO_MASSIMO, falliti=0)
 
     # 1) le categorie della citta'
     for tmpl in CATEGORIE_TMPL:
         cat = tmpl.format(c=nome_citta)
+        PASSO.update(n=1, cosa=f"leggo la categoria «{cat}»")
         membri = _dalla_categoria(cat)
         if tmpl in ("Storia di {c}", "Leggende di {c}"):      # un livello di sottocategorie
-            for sub in _dalla_categoria(cat, "subcat")[:5]:
+            for sub in _dalla_categoria(cat, "subcat")[:3]:
                 membri += _dalla_categoria(sub["title"].split(":", 1)[1])
-                time.sleep(0.5)
+                _pausa(0.5)
         spiega(f"categoria «{cat}»: {len(membri)} pagine")
         for x in membri:
             pid, titolo = x.get("pageid"), x.get("title", "")
@@ -206,17 +250,18 @@ def cerca(citta, n=8, spiega=None):
                 continue
             visti[pid] = {"titolo": titolo, "pid": pid, "perche": f"categoria «{cat}»",
                           "_cat": 3, "estratto": ""}
-        time.sleep(0.5)
+        _pausa(0.5)
 
     # 2) la ricerca libera: entra solo chi supera il controllo sulla citta'
     for tmpl in QUERY_TMPL:
-        time.sleep(0.6)
+        PASSO.update(n=2, cosa=f"cerco «{tmpl.format(c=nome_citta)}» ({len(visti)} pagine trovate finora)")
+        _pausa(0.6)
         try:
             r = _get(API, {"action": "query", "list": "search",
                            "srsearch": tmpl.format(c=nome_citta),
                            "srlimit": 10, "format": "json"})
         except Exception:
-            time.sleep(1)
+            _pausa(1)
             continue
         for x in r.get("query", {}).get("search", []):
             pid, titolo = x.get("pageid"), x.get("title", "")
@@ -228,7 +273,7 @@ def cerca(citta, n=8, spiega=None):
             if "d'italia" in titolo.lower():
                 continue   # pagine troppo generiche (es. 'Folclore d'Italia')
             visti[pid] = {"titolo": titolo, "pid": pid, "perche": "", "_cat": 0, "estratto": estratto}
-        time.sleep(0.4)   # cortesia verso l'API
+        _pausa(0.4)   # cortesia verso l'API
 
     # punteggio: legame con la citta' + aria di storia
     cand = list(visti.values())
@@ -239,9 +284,10 @@ def cerca(citta, n=8, spiega=None):
         if any(m in t for m in MAGIC_WORDS): score += 1
         s["_score"] = score
     cand.sort(key=lambda s: -s["_score"])
-    cand = cand[:80]
+    cand = [s for s in cand if s["_cat"]][:20] + [s for s in cand if not s["_cat"]][:20]   # 2 richieste in tutto
 
     # il controllo sulla citta', con l'introduzione vera della pagina
+    PASSO.update(n=3, cosa=f"controllo che {len(cand)} pagine parlino davvero di {nome_citta}")
     intro = _introduzioni(s["pid"] for s in cand)
     spiega(f"introduzioni lette: {sum(1 for v in intro.values() if v)} su {len(cand)}")
     verificati = []
@@ -282,6 +328,10 @@ def cerca(citta, n=8, spiega=None):
             break
     for e in ERRORI[:5]:
         spiega(f"⚠ Wikipedia non ha risposto a una richiesta ({e})")
+    PASSO.update(n=0, cosa="")
+    if ERRORI:
+        AVVISO[0] = ("Wikipedia ha risposto solo in parte (limita chi fa troppe richieste). "
+                     "Quello che è arrivato è salvato: riprova tra un minuto e la ricerca riparte da lì.")
     return out
 
 

@@ -118,6 +118,10 @@ textarea{min-height:64px} .voce{border-left:3px solid #8a6d2f}
 .capCol .cnt{font-size:12px;color:#9fb0c3;margin:6px 0}
 .capCol .guai{font-size:13px;margin:6px 0;min-height:18px} .capCol .guai.ok{color:#6fcf97} .capCol .guai.no{color:#f2c94c}
 #capSalva.evid{background:#b8860b;box-shadow:0 0 0 2px #f0c85a}
+@keyframes gira{0%{transform:rotate(0)}45%{transform:rotate(180deg)}50%{transform:rotate(180deg)}95%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
+.clessidra{display:inline-block;animation:gira 2s ease-in-out infinite;font-size:18px}
+.passi{display:flex;gap:6px;margin:8px 0} .passi span{flex:1;padding:6px 8px;border-radius:6px;background:#1c2633;color:#7f8fa3;font-size:12px;text-align:center}
+.passi span.fatto{background:#1f5132;color:#cfeedd} .passi span.ora{background:#b8860b;color:#fff;font-weight:600}
 #capRegole{margin-top:18px;padding-top:14px;border-top:1px solid #263140}
 #capRegole h3{margin:0 0 4px;font-size:15px} #capRegole table{border-collapse:collapse;margin:8px 0;font-size:13px}
 #capRegole td,#capRegole th{padding:4px 10px 4px 0;text-align:left;vertical-align:middle} #capRegole th{color:#9fb0c3;font-weight:500}
@@ -483,14 +487,29 @@ async function suggerisciStorie(){
   const box = document.getElementById('ns_sugg');
   const citta = document.getElementById('ns_citta').value;
   if (!citta) { box.innerHTML = '<span class="badge">scrivi prima una città</span>'; return; }
-  box.innerHTML = '<span class="badge">🔎 cerco storie e leggende di ' + esc(citta) + ' sul web… (10–20 s)</span>';
+  box.innerHTML = '<div style="margin:10px 0"><span class="clessidra">⏳</span> <b>Cerco storie di ' + esc(citta) + ' su Wikipedia…</b> <span id="sg_sec">0</span> secondi' +
+    '<div class="passi"><span id="sg_p1">1 · Categorie della città</span><span id="sg_p2">2 · Ricerca di leggende</span><span id="sg_p3">3 · Controllo: parlano della città?</span></div>' +
+    '<div class="badge" id="sg_cosa">avvio…</div>' +
+    '<div class="badge" style="display:block;margin-top:4px">La prima volta per una città servono 15–40 secondi. Le volte dopo è immediata.</div></div>';
+  const _t0 = Date.now();
+  const _tic = setInterval(async () => {
+    const sec = document.getElementById('sg_sec'); if (!sec) return;
+    sec.textContent = Math.round((Date.now() - _t0) / 1000);
+    try {
+      const p = await (await fetch('/api/storia_suggerisci_passo')).json();
+      for (let i = 1; i <= 3; i++) { const e = document.getElementById('sg_p' + i); if (e) e.className = i < p.n ? 'fatto' : (i === p.n ? 'ora' : ''); }
+      const c = document.getElementById('sg_cosa'); if (c && p.cosa) c.textContent = p.cosa;
+    } catch(e) {}
+  }, 1000);
   try {
     const r = await (await fetch('/api/storia_suggerisci', {method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({citta, n:12})})).json();
+    clearInterval(_tic);
     if (!r.ok) { box.innerHTML = '<span class="badge" style="color:#e08f8f">❌ ' + esc(r.msg||'errore') + '</span>'; return; }
     __SUGG__ = r.suggerimenti || [];
-    if (!__SUGG__.length) { box.innerHTML = '<span class="badge">nessuna pagina di Wikipedia legata in modo sicuro a questa città — scrivi tu il titolo della storia qui sotto</span>'; return; }
-    box.innerHTML = '<div style="margin:10px 0;border-top:1px solid #263140;padding-top:8px">' +
+    const avv = r.avviso ? '<div class="badge" style="color:#f2c94c;display:block;margin:6px 0">⚠ ' + esc(r.avviso) + '</div>' : '';
+    if (!__SUGG__.length) { box.innerHTML = avv + '<span class="badge">' + (r.avviso ? 'per ora nessuna idea' : 'nessuna pagina di Wikipedia legata in modo sicuro a questa città') + ' — puoi scrivere tu il titolo della storia qui sotto</span>'; return; }
+    box.innerHTML = avv + '<div style="margin:10px 0;border-top:1px solid #263140;padding-top:8px">' +
       '<span class="badge">💡 ' + __SUGG__.length + ' idee trovate sul web — cliccane una per usarla</span>' +
       __SUGG__.map((s,i)=>`<div data-i="${i}" title="Clicca per usare questa storia" style="border:1px solid #263140;border-radius:8px;padding:8px;margin:6px 0;cursor:pointer" onclick="usaSugg(${i})">
         <div class="row" style="justify-content:space-between">
@@ -502,6 +521,7 @@ async function suggerisciStorie(){
         <span class="badge">${s.keywords.map(esc).join(' · ')}</span>
       </div>`).join('') + '</div>';
   } catch(e) {
+    clearInterval(_tic);
     box.innerHTML = '<span class="badge" style="color:#e08f8f">❌ ricerca fallita: ' + esc(String(e)) + '</span>';
   }
 }

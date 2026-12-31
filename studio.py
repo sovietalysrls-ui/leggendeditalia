@@ -405,7 +405,11 @@ def api_storia_suggerisci():
         sugg = suggest_storie.cerca(citta, n=n)
     except Exception as e:
         return jsonify({"ok": False, "msg": f"ricerca web fallita: {e}"}), 502
-    return jsonify({"ok": True, "citta": citta, "suggerimenti": sugg})
+    return jsonify({"ok": True, "citta": citta, "suggerimenti": sugg, "avviso": suggest_storie.AVVISO[0]})
+
+@app.get("/api/storia_suggerisci_passo")
+def api_storia_suggerisci_passo():
+    return jsonify(suggest_storie.PASSO)
 
 # ---------------- meta / citta' / storie (pannello impostazioni) ----------------
 @app.get("/api/meta")
