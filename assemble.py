@@ -222,7 +222,7 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
         ns = int(round(s * 25))
         f0 = min(0.35, s / 3.0)
         fade_in = f0 if i > 0 else 0.6
-        vf = (f"scale=1080:1920,"
+        vf = (f"scale=2160:3840,"
               f"zoompan=z='1+0.06*on/{ns}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={ns}:s=1080x1920:fps=25,"
               f"fade=t=in:st=0:d={fade_in:.2f},fade=t=out:st={s - f0:.2f}:d={f0:.2f}")
         seg = f"{segdir}/seg_{i:02d}.mp4"

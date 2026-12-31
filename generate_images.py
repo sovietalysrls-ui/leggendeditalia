@@ -199,7 +199,6 @@ def estrai_epoca(testo):
 NEG = ("deformed, extra limbs, extra arms, extra legs, duplicate eyes, two faces, "
        "fused bodies, multiple heads, floating person, flying figure, glitch, watermark, text, "
        "duplicate characters, extra people, twins, cloned figures, crowd of identical figures")
-import re
 FIGURE_RE = re.compile(r"\b(man|men|woman|women|figure|knight|monk|crowd|people|portrait|face|hand|arm|priest|duke|leonardo|soldier|saint|silhouette|florist|baker|merchant|fisherman|blacksmith|beggar|mother|father|child|children|wife|husband|ghost|body|corpse|skull)s?\b", re.I)
 SEED = 20261229
 

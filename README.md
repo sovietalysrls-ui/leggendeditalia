@@ -139,7 +139,7 @@ Aggiungere una città:
 | `look.py` | grading "cinematic dark" |
 | `db_storie.py` | SQLite deduplica tra città |
 | `citta_lib.py` / `citta.json` | registro città e path canonici |
-| `pipeline.py` / `workflow.py` | orchestrazione da terminale |
+| `pipeline.py` | orchestrazione da terminale |
 | `regen_worker.py` | worker rigenerazione tavole |
 
 ## Note da X99 da server

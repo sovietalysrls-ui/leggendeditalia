@@ -12,7 +12,6 @@ from generate_images import carica_capable, CAPABLE_STEPS, CAPABLE_CFG
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
-NEED_MB = 7000
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slug", required=True)

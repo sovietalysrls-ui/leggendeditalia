@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Sintetizzatore procedurale — musica dark cinematic originale per il carosello Milano."""
+import hashlib
 import numpy as np, wave, os
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -100,49 +101,50 @@ def place(buf, x, start):
 D, F, G, A, Bb = 146.83, 174.61, 196.00, 220.00, 233.08  # D3 F3 G3 A3 Bb3
 D4, F4, A4, D5 = 293.66, 349.23, 440.00, 587.33
 
-def componi(total):
-    """Struttura in 4 sezioni, scalata sulla durata totale."""
+def componi(total, k=1.0):
+    """Struttura in 4 sezioni, scalata sulla durata totale.
+    k = fattore di trasposizione (moltiplica ogni frequenza di drone/strings/piano/sub)."""
     S = total / 62.0
     def T(x): return x * S  # scala i tempi della partitura originale
     mix = np.zeros(int(SR * total))
 
     # SEZIONE 1: mistero — drone + piano sparse
-    place(mix, drone(D / 2, T(16) + 2), 0)
+    place(mix, drone(D / 2 * k, T(16) + 2), 0)
     for (bt, f) in [(T(1.2), D4), (T(4.5), A4), (T(7.0), F4), (T(10.5), D4), (T(12.5), Bb)]:
-        place(mix, piano(f, 3.5, 0.22), bt)
+        place(mix, piano(f * k, 3.5, 0.22), bt)
 
     # SEZIONE 2: tensione — corda low + heartbeat
-    place(mix, drone(D / 2, T(20) + 2), T(12))
-    place(mix, strings(D / 2, T(14), 0.16), T(14))
-    place(mix, strings(D, T(14), 0.10), T(16))
+    place(mix, drone(D / 2 * k, T(20) + 2), T(12))
+    place(mix, strings(D / 2 * k, T(14), 0.16), T(14))
+    place(mix, strings(D * k, T(14), 0.10), T(16))
     t = T(14.0)
     while t < T(30):
         place(mix, heartbeat(0.3), t); place(mix, heartbeat(0.22), t + 0.28)
         t += 1.66
     for (bt, f) in [(T(16.0), F4), (T(19.5), D4), (T(23.0), A4), (T(26.5), G)]:
-        place(mix, piano(f, 3, 0.18), bt)
+        place(mix, piano(f * k, 3, 0.18), bt)
 
     # SEZIONE 3: climax — taiko + archi pieni
-    place(mix, sub(D / 4, T(46) - T(30) + 2, 0.25), T(30))
+    place(mix, sub(D / 4 * k, T(46) - T(30) + 2, 0.25), T(30))
     bt = T(30)
     while bt < T(46):
         place(mix, taiko(0.45), bt)
         if (bt - T(30)) % 3.32 < 0.1:
             place(mix, taiko(0.6), bt + 0.15)
         bt += 1.66
-    place(mix, strings(D, T(15), 0.20), T(30))
-    place(mix, strings(A, T(15), 0.14), T(30))
-    place(mix, strings(D4 / 2, T(15), 0.12), T(31))
+    place(mix, strings(D * k, T(15), 0.20), T(30))
+    place(mix, strings(A * k, T(15), 0.14), T(30))
+    place(mix, strings(D4 / 2 * k, T(15), 0.12), T(31))
     for (pbt, f) in [(30.0, D5), (32.5, A4), (35.0, F4), (37.5, D5), (40.0, A4), (42.5, D4)]:
-        place(mix, piano(f, 3, 0.25), T(pbt))
+        place(mix, piano(f * k, 3, 0.25), T(pbt))
 
     # SEZIONE 4: finale — drone che sfuma + ultimo colpo
-    place(mix, drone(D / 2, T(18) + 2), T(45))
-    place(mix, strings(D / 2, T(14), 0.12), T(46))
+    place(mix, drone(D / 2 * k, T(18) + 2), T(45))
+    place(mix, strings(D / 2 * k, T(14), 0.12), T(46))
     for (pbt, f) in [(47.0, D4), (51.0, A4), (55.0, D4)]:
-        place(mix, piano(f, 4, 0.2), T(pbt))
+        place(mix, piano(f * k, 4, 0.2), T(pbt))
     place(mix, taiko(0.7, 2.5), T(58.5))
-    place(mix, sub(D / 4, 3, 0.3), T(58.5))
+    place(mix, sub(D / 4 * k, 3, 0.3), T(58.5))
 
     mix = reverb(mix, 0.3)
     ta = t_axis(total)
@@ -168,8 +170,15 @@ def main():
             total = w.getnframes() / w.getframerate() + 1.0
     else:
         total = n * 5 + 2
-    print(f"{args.slug}: {n} tavole -> {total:.0f}s di musica")
-    mix = componi(total)
+    # trasposizione deterministica per slug: ogni storia ha la sua "chiave"
+    # (-2..+2 semitoni) ma la stessa storia suona sempre uguale.
+    h = int(hashlib.md5(args.slug.encode()).hexdigest(), 16)
+    k = 2 ** ((h % 5 - 2) / 12)
+    # il synth usa np.random (rumore taiko/heartbeat, impulso riverbero):
+    # semino il RNG dallo slug cosi' la stessa storia rigenera SEMPRE lo stesso audio.
+    np.random.seed(h % (2 ** 32))
+    print(f"{args.slug}: {n} tavole -> {total:.0f}s di musica (k={k:.4f})")
+    mix = componi(total, k=k)
     stereo = np.stack([mix, mix], axis=1)
     pcm = (stereo * 32767).astype(np.int16)
     out = f"{citta_lib.outdir(_c, args.slug)}/musica.wav"
