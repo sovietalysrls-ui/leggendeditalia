@@ -486,10 +486,10 @@ async function suggerisciStorie(){
   box.innerHTML = '<span class="badge">🔎 cerco storie e leggende di ' + esc(citta) + ' sul web… (10–20 s)</span>';
   try {
     const r = await (await fetch('/api/storia_suggerisci', {method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({citta, n:8})})).json();
+      body:JSON.stringify({citta, n:12})})).json();
     if (!r.ok) { box.innerHTML = '<span class="badge" style="color:#e08f8f">❌ ' + esc(r.msg||'errore') + '</span>'; return; }
     __SUGG__ = r.suggerimenti || [];
-    if (!__SUGG__.length) { box.innerHTML = '<span class="badge">nessuna storia trovata — provala con altre parole o inseriscila a mano</span>'; return; }
+    if (!__SUGG__.length) { box.innerHTML = '<span class="badge">nessuna pagina di Wikipedia legata in modo sicuro a questa città — scrivi tu il titolo della storia qui sotto</span>'; return; }
     box.innerHTML = '<div style="margin:10px 0;border-top:1px solid #263140;padding-top:8px">' +
       '<span class="badge">💡 ' + __SUGG__.length + ' idee trovate sul web — cliccane una per usarla</span>' +
       __SUGG__.map((s,i)=>`<div data-i="${i}" title="Clicca per usare questa storia" style="border:1px solid #263140;border-radius:8px;padding:8px;margin:6px 0;cursor:pointer" onclick="usaSugg(${i})">
@@ -498,6 +498,7 @@ async function suggerisciStorie(){
           <a href="${s.url}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px">📄 fonte</a>
         </div>
         <div style="font-size:12px;color:#8fa2b5;margin:4px 0">${esc(s.estratto)}</div>
+        <div style="font-size:11px;color:#6fcf97;margin:2px 0">✓ legata alla città: ${esc(s.perche || '')}</div>
         <span class="badge">${s.keywords.map(esc).join(' · ')}</span>
       </div>`).join('') + '</div>';
   } catch(e) {

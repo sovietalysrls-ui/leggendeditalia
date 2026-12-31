@@ -22,6 +22,8 @@ QUERY_TMPL = [
     "fantasmi e spiriti {c} leggenda",
     "folclore e tradizioni {c}",
     "leggende medievali {c}",
+    "leggenda provincia di {c}",
+    "castello leggenda provincia di {c}",
 ]
 
 STOP = set("""il lo la lei lui loro di a da con per in su al dal del della dei degli delle
@@ -53,26 +55,48 @@ GENERICI = re.compile(r"^(lista di|list of|premio|categoria|portale|calendario|"
 EXCLUDI = re.compile(r"(×|Storie Tese|Elio e le|band|gruppo musicale)", re.I)
 
 
-def _e_introduzione(pid):
-    """primo paragrafo della pagina (per verificare che parli davvero della citta')."""
-    try:
-        r = _get(API, {"action": "query", "prop": "extracts", "exintro": 1,
-                       "explaintext": 1, "pageids": pid, "format": "json"})
-        pages = r.get("query", {}).get("pages", {})
-        for p in pages.values():
-            return _strip(p.get("extract", ""))
-    except Exception:
-        pass
-    return ""
-
-
-def _parla_della_citta(testo, citta):
-    t = _normalizza(testo)
-    forme = {citta, citta.lower()}
+def _forme_citta(citta, nome_citta):
+    """i modi in cui un testo nomina la citta': il nome e l'aggettivo (bresciano/a/i/e)."""
+    forme = {_normalizza(nome_citta), _normalizza(citta)}
     gen = GENTILIZI.get(citta)
     if gen:
-        forme |= {gen, gen + "a", gen + "i", gen + "e"}
-    return any(f in t for f in forme)
+        if gen.endswith("o"):
+            forme |= {gen[:-1] + v for v in "oaie"}
+        else:
+            forme |= {gen, gen[:-1] + "i"}
+    return {f for f in forme if f}
+
+
+def _parla_della_citta(testo, citta, nome_citta=None):
+    t = " " + _normalizza(testo) + " "
+    return any(f" {f} " in t for f in _forme_citta(citta, nome_citta or citta))
+
+
+def _introduzioni(pids):
+    """l'inizio di ogni pagina, 20 per volta: {pid: testo}. Serve a controllare che
+    la pagina parli davvero della citta' e a mostrare due righe all'utente."""
+    out = {}
+    pids = list(pids)
+    for i in range(0, len(pids), 20):
+        try:
+            r = _get(API, {"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
+                           "exlimit": 20, "pageids": "|".join(str(x) for x in pids[i:i + 20]), "format": "json"})
+            for pg in r.get("query", {}).get("pages", {}).values():
+                out[pg.get("pageid")] = _strip(pg.get("extract", ""))
+        except Exception:
+            pass
+        time.sleep(0.4)
+    return out
+
+
+def _dalla_categoria(nome, tipo="page"):
+    """le pagine (o le sottocategorie) di una categoria di Wikipedia. Vuoto se non esiste."""
+    try:
+        r = _get(API, {"action": "query", "list": "categorymembers", "cmtitle": "Categoria:" + nome,
+                       "cmtype": tipo, "cmlimit": 200, "format": "json"})
+        return r.get("query", {}).get("categorymembers", [])
+    except Exception:
+        return []
 
 
 def _get(url, params):
@@ -104,10 +128,57 @@ def _keywords_da(testo, citta, nome_citta, maxn=4):
     return out[:maxn]
 
 
-def cerca(citta, n=8):
-    """restituisce lista di suggerimenti: {titolo, url, estratto, keywords}."""
-    nome_citta = citta.capitalize()
+# categorie di Wikipedia che, per costruzione, contengono solo pagine di QUELLA citta'
+CATEGORIE_TMPL = ["Storia di {c}", "Leggende di {c}", "Tradizioni popolari di {c}", "Cultura a {c}",
+                  "Storia della provincia di {c}", "Castelli della provincia di {c}",
+                  "Monumenti di {c}", "Castelli di {c}", "{c}"]
+
+
+def _scartabile(titolo, citta, nome_citta):
+    if re.search(r"\(disambigua\w*\)", titolo, re.I) or ":" in titolo.split(" ")[0]:
+        return True
+    if re.match(r"^(Lista di|List of|Premio|Categoria|Portale|Wikipedia)", titolo):
+        return True
+    if GENERICI.match(titolo) or EXCLUDI.search(titolo) or scrittore_storie.NON_STORIA.search(titolo):
+        return True
+    if _normalizza(titolo) in (_normalizza(citta), _normalizza(nome_citta)):
+        return True                      # la pagina della citta' stessa
+    return False
+
+
+def cerca(citta, n=8, spiega=None):
+    """Idee di storie DI QUELLA CITTA'. Restituisce {titolo, pid, url, estratto, keywords, perche}.
+    Una pagina entra solo se e' legata alla citta' in modo verificabile:
+      1) sta in una categoria Wikipedia della citta' (es. «Storia di Brescia»), oppure
+      2) ha il nome della citta' nel titolo, oppure
+      3) la sua introduzione nomina la citta' (o «bresciano/a/i/e»).
+    Se il controllo non si puo' fare (rete giu'), la pagina NON entra."""
+    spiega = spiega or (lambda m: None)
+    try:
+        import citta_lib
+        nome_citta = citta_lib.REG.get(citta, {}).get("nome") or citta.title()
+    except Exception:
+        nome_citta = citta.title()
     visti = {}
+
+    # 1) le categorie della citta'
+    for tmpl in CATEGORIE_TMPL:
+        cat = tmpl.format(c=nome_citta)
+        membri = _dalla_categoria(cat)
+        if tmpl in ("Storia di {c}", "Leggende di {c}"):      # un livello di sottocategorie
+            for sub in _dalla_categoria(cat, "subcat")[:8]:
+                membri += _dalla_categoria(sub["title"].split(":", 1)[1])
+                time.sleep(0.2)
+        spiega(f"categoria «{cat}»: {len(membri)} pagine")
+        for x in membri:
+            pid, titolo = x.get("pageid"), x.get("title", "")
+            if not pid or pid in visti or _scartabile(titolo, citta, nome_citta):
+                continue
+            visti[pid] = {"titolo": titolo, "pid": pid, "perche": f"categoria «{cat}»",
+                          "_cat": 1 if tmpl == "{c}" else 3, "estratto": ""}
+        time.sleep(0.3)
+
+    # 2) la ricerca libera: entra solo chi supera il controllo sulla citta'
     for tmpl in QUERY_TMPL:
         try:
             r = _get(API, {"action": "query", "list": "search",
@@ -117,67 +188,63 @@ def cerca(citta, n=8):
             time.sleep(1)
             continue
         for x in r.get("query", {}).get("search", []):
-            pid = x.get("pageid")
-            if not pid or pid in visti:
+            pid, titolo = x.get("pageid"), x.get("title", "")
+            if not pid or pid in visti or _scartabile(titolo, citta, nome_citta):
                 continue
-            titolo = x["title"]
-            if re.search(r"\(disambigua\w*\)", titolo, re.I):
-                continue
-            if re.match(r"^(Lista di|List of|Premio|Categoria|Portale|Wikipedia)", titolo):
-                continue
-            if GENERICI.match(titolo) or EXCLUDI.search(titolo):
-                continue
-            if scrittore_storie.NON_STORIA.search(titolo):
-                continue   # campionati, stagioni sportive, elenchi: non sono storie
-            estratto = (_strip(x.get("snippet", ""))
-                        .replace("&quot;", '"').replace("&amp;", "&").strip())
-            blob = (titolo + " " + estratto).lower()
-            if not any(m in blob for m in MAGIC_WORDS):
+            estratto = _strip(x.get("snippet", "")).replace("&quot;", '"').strip()
+            if not any(m in (titolo + " " + estratto).lower() for m in MAGIC_WORDS):
                 continue   # pagina non narrativa (geografia, istituzioni…)
-            if _normalizza(titolo) in (_normalizza(citta), _normalizza(nome_citta)):
-                continue   # la pagina della citta' stessa
-            if "d'italia" in titolo.lower() or "italiane" in blob[:40] or "italiano" in blob[:40]:
+            if "d'italia" in titolo.lower():
                 continue   # pagine troppo generiche (es. 'Folclore d'Italia')
-            visti[pid] = {"titolo": titolo, "pid": pid,
-                          "url": f"https://it.wikipedia.org/?curid={pid}",
-                          "estratto": estratto[:220],
-                          "keywords": _keywords_da(titolo + " " + estratto, citta, nome_citta)}
+            visti[pid] = {"titolo": titolo, "pid": pid, "perche": "", "_cat": 0, "estratto": estratto}
         time.sleep(0.4)   # cortesia verso l'API
 
-    # punteggio: titolo narrativo + menzione della citta'
+    # punteggio: legame con la citta' + aria di storia
     cand = list(visti.values())
     for s in cand:
         t = s["titolo"].lower()
-        score = 0
+        score = s["_cat"]
         if t.startswith("leggenda") or t.startswith("leggende"): score += 4
-        if citta.lower() in t: score += 3
+        if _parla_della_citta(s["titolo"], citta, nome_citta): score += 2
         if any(m in t for m in MAGIC_WORDS): score += 2
-        if any(m in s["estratto"].lower() for m in MAGIC_WORDS): score += 1
         s["_score"] = score
     cand.sort(key=lambda s: -s["_score"])
+    cand = cand[:60]
 
-    # verifica sul campo: la pagina deve davvero parlare della citta'
+    # il controllo sulla citta', con l'introduzione vera della pagina
+    intro = _introduzioni(s["pid"] for s in cand)
     verificati = []
-    for s in cand[:15]:
-        intro = _e_introduzione(s["pid"]) if s.get("pid") else ""
-        time.sleep(0.25)
-        if intro and not _parla_della_citta(intro, citta):
+    for s in cand:
+        testo = intro.get(s["pid"], "")
+        if s["_cat"]:
+            pass
+        elif _parla_della_citta(s["titolo"], citta, nome_citta):
+            s["perche"] = f"«{nome_citta}» nel titolo"
+        elif testo and _parla_della_citta(testo, citta, nome_citta):
+            s["perche"] = f"la pagina nomina {nome_citta} nell'introduzione"
+        else:
+            spiega(f"scartata «{s['titolo']}»: non risulta legata a {nome_citta}")
             continue
+        if testo:
+            s["estratto"] = testo
+        s["estratto"] = " ".join(s["estratto"].split())[:220]
+        s["keywords"] = _keywords_da(s["titolo"] + " " + s["estratto"], citta, nome_citta)
+        s["url"] = f"https://it.wikipedia.org/?curid={s['pid']}"
+        if any(m in s["estratto"].lower() for m in MAGIC_WORDS): s["_score"] += 1
         verificati.append(s)
-    cand = verificati
+    verificati.sort(key=lambda s: -s["_score"])
 
     # filtro anti-duplicato contro il DB globale (stessa citta')
     out = []
-    for s in cand:
+    for s in verificati:
         dup, motivo = db_storie.controllo_duplicato(citta, s["titolo"], s["keywords"])
         if dup:
             continue
-        s.pop("pid", None)
         # anche contro le altre proposte (evita ripetizioni nella stessa lista)
         if any(SequenceMatcher(None, _normalizza(s["titolo"]),
                                _normalizza(o["titolo"])).ratio() > 0.6 for o in out):
             continue
-        s.pop("_score", None)
+        s.pop("_score", None); s.pop("_cat", None)
         out.append(s)
         if len(out) >= n:
             break
@@ -186,8 +253,8 @@ def cerca(citta, n=8):
 
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else "bergamo"
-    for s in cerca(c):
-        print(f"- {s['titolo']}  [{s['url']}]")
-        print(f"    {s['estratto']}")
-        print(f"    keywords: {', '.join(s['keywords'])}")
-        print()
+    trovate = cerca(c, n=20, spiega=lambda m: print("  ·", m))
+    print(f"\n{len(trovate)} idee per {c}:")
+    for s in trovate:
+        print(f"- {s['titolo']}   [{s['perche']}]")
+        print(f"    {s['estratto'][:140]}")
