@@ -210,6 +210,8 @@ def home():
                           reverse=True)
         cards.append({"n": n, "overlay": scrittore_storie.a_capo(t["overlay"]), "voce": t.get("voce", ""),
                       "ruolo": t.get("ruolo", ""), "has_bak": has_bak, "hist": hist,
+                      "nota": t.get("nota_immagine", ""),
+                      "richiesta": ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x),
                       "has_img": os.path.exists(f"{dpath(slug)}/images/tavola_{n:02d}.png")})
     reel = f"{dpath(slug)}/reel_{slug}.mp4"
     citta = slug_citta(slug)
@@ -300,16 +302,76 @@ def prev(slug, n):
     return send_file(f"/tmp/prev_{slug}_{n}.wav")
 
 # ---------------- rigenera immagine ----------------
+PROMPT_NOTA = """Sei l'assistente di un disegnatore automatico (un modello che crea immagini da una descrizione in inglese).
+L'immagine di una scena e' venuta sbagliata. Chi la guarda ha scritto una NOTA in italiano: dice cosa non va o cosa deve vedersi.
+Riscrivi la descrizione della scena in modo che l'immagine rispetti la nota.
+
+TESTO DELLA SCENA (italiano): {overlay}
+DESCRIZIONE USATA FINORA (inglese): {vecchio}
+NOTA (italiano): {nota}
+
+Regole:
+- Scrivi in INGLESE. Rispondi SOLO con questo JSON: {{"soggetto": "...", "prompt": "..."}}
+- "soggetto": al massimo 14 parole. E' la cosa che la NOTA chiede di vedere, per prima.
+- "prompt": al massimo 22 parole. Ambiente e inquadratura.
+- Il disegnatore NON capisce le azioni: capisce le COSE VISIBILI. Trasforma ogni azione in oggetti che si vedono.
+  Esempi: "il soffitto crolla" -> "collapsed cathedral ceiling, huge hole in the roof, falling stone blocks, rubble and dust cloud on the floor".
+  "la citta' brucia" -> "houses on fire, tall flames, thick black smoke". "il fiume esonda" -> "flooded street, water up to the doors".
+- Se la nota dice che qualcosa NON deve esserci, toglilo dalla descrizione (non scrivere "no ..." o "without ...").
+- Niente stile, niente secolo, niente nome della citta' (li aggiunge il programma). Niente nomi propri di persona:
+  scrivi "an elderly bishop", "a young woman". Le persone: a campo medio o lontano, mai primo piano del volto.
+"""
+
+def _prompt_da_nota(slug, n, nota):
+    """la nota in italiano diventa una nuova richiesta in inglese per il disegnatore (AI locale).
+    Ritorna (soggetto, prompt). Solleva un errore se l'AI non da' una risposta utilizzabile."""
+    p = f"{dpath(slug)}/sceneggiatura.json"
+    doc = json_load_rob(p)
+    t = next(x for x in doc["tavole"] if int(x["n"]) == n)
+    vecchio = ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x)
+    ultimo = None
+    for _ in (1, 2):
+        try:
+            r = scrittore_storie._ollama(PROMPT_NOTA.format(overlay=" ".join(str(t.get("overlay", "")).split()),
+                                                           vecchio=vecchio, nota=nota), maxtok=300, ctx=4096, temp=0.3)
+            j = caption_mod._primo_json(r)
+            pulito = lambda s, k: " ".join(re.sub(r"[^A-Za-z0-9 ,'\-]", " ", str(s or "")).split()[:k])
+            sog, pr = pulito(j.get("soggetto"), 16), pulito(j.get("prompt"), 26)
+            if len(sog.split()) < 3:
+                raise ValueError("descrizione troppo corta")
+            t.setdefault("prompt_originale", vecchio)          # la prima richiesta resta scritta, per confronto
+            t["nota_immagine"], t["soggetto"], t["prompt"] = nota, sog, pr or "medium shot"
+            json_dump_atomic(doc, p)
+            return sog, t["prompt"]
+        except scrittore_storie.Interrotto:
+            raise
+        except Exception as e:
+            ultimo = e
+    raise RuntimeError(f"l'AI locale non ha saputo tradurre la nota ({str(ultimo)[:80]}). È accesa? Riprova.")
+
+@app.get("/api/tavola_richiesta/<slug>/<int:n>")
+def tavola_richiesta(slug, n):
+    if not _slug_ok(slug):
+        abort(404)
+    t = next((x for x in json_load_rob(f"{dpath(slug)}/sceneggiatura.json")["tavole"] if int(x["n"]) == n), {})
+    return jsonify({"richiesta": ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x),
+                    "nota": t.get("nota_immagine", "")})
+
 @app.post("/api/regen")
 def regen():
     b = request.json
     slug, n = b["slug"], int(b["n"])
+    nota = " ".join(str(b.get("nota") or "").split())[:400]
     if not _slug_ok(slug):
         return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
     def work():
         with _gen_lock:
             try:
                 _inizio_lavoro(slug)
+                if nota:
+                    set_status(slug, regen_n=n, state="generazione", msg="leggo la tua nota e riscrivo la richiesta per il disegnatore (circa 1 minuto)…")
+                    sog, pr = _prompt_da_nota(slug, n, nota)
+                    _log_line(slug, "generazione", f"🎨 tavola {n}, nota «{nota[:60]}» → nuova richiesta: {sog}, {pr}")
                 set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
                 r = _esegui([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)])
                 if r.returncode != 0:

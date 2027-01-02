@@ -1086,6 +1086,12 @@ function cardHTML(c, i) {
       <label>Voce narrante (vuota = legge il testo su schermo — scrivi qui solo se serve una pronuncia speciale)</label>
       <textarea class="voce" data-n="${c.n}" data-f="voce" placeholder="${esc(c.overlay.replace(/\n/g,' '))}">${esc(c.voce||'')}</textarea>
       ${c.voce?`<div class="row" style="margin-top:2px"><span style="font-size:11.5px;color:#c9a24a">⚠️ la voce legge QUESTO testo (non quello su schermo) — <button class="sec" data-a="vuotavoce" data-n="${c.n}" style="padding:2px 8px;font-size:11px">🧹 svuota e usa il testo su schermo</button></span></div>`:''}
+      <label>Nota per l'immagine (in italiano): cosa non va, o cosa deve vedersi</label>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <input type="text" data-nota="${c.n}" value="${esc(c.nota||'')}" placeholder="es. il soffitto deve essere crollato, con macerie e polvere" style="flex:1;margin:0">
+        <button class="sec" data-a="regennota" data-n="${c.n}" title="L'AI locale legge la nota, riscrive la richiesta per il disegnatore e rifà l'immagine">🎨 Rifai seguendo la nota</button>
+      </div>
+      <div style="font-size:11.5px;color:#7f8fa3;margin:3px 0 8px">Richiesta attuale al disegnatore (in inglese): <span id="rich${i}">${esc(c.richiesta||'—')}</span></div>
       <div class="row">
         <button class="sec" data-a="prev" data-n="${c.n}">🔊 Ascolta</button>
         <button class="sec" data-a="pron" data-n="${c.n}" title="Se in questa tavola la voce legge male una parola, correggila qui">📖 Correggi una pronuncia</button>
@@ -1180,6 +1186,15 @@ function render(){
       const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play().catch(() => {});
     }
     if (b.dataset.a == 'pron') { apriPronunce(n); return; }
+    if (b.dataset.a == 'regennota') {
+      const nota = (document.querySelector(`input[data-nota="${n}"]`).value || '').trim();
+      if (!nota) { st.textContent = '✏️ scrivi prima la nota: cosa non va o cosa deve vedersi'; return; }
+      st.innerHTML = '<span class="spin">⏳</span> leggo la nota…';
+      const r = await fetch('/api/regen', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n,nota})});
+      const cc = DATA.cards.find(x => x.n == n); if (cc) cc.nota = nota;
+      pollRegen(slug, n, i);
+      return;
+    }
     if (b.dataset.a == 'regen') {
       if (!confirm('🎲 Rifaccio l\'immagine della tavola ' + n + '.\n· quella attuale va nella cronologia, la puoi riprendere\n· il video NON viene rimontato da solo\n\nQuando hai finito con le immagini premi «Rimonta il reel»: te lo ricorda l\'avviso in basso.')) return;
       st.innerHTML = '<span class="spin">⏳</span> sto rifacendo l\'immagine (circa 1 minuto con la GPU, di più su CPU)…';
@@ -1213,9 +1228,12 @@ async function pollRegen(slug, n, i) {
   const st = document.getElementById('st'+i);
   const t = setInterval(async () => {
     const s = await (await fetch('/api/status/'+slug)).json();
-    if (s.regen_n == n) return;
+    if (s.regen_n == n) { if (s.msg) st.innerHTML = '<span class="spin">⏳</span> ' + esc(s.msg); return; }
     clearInterval(t);
     if (s.state == 'errore') { st.textContent = '❌ ' + s.msg; return; }
+    try { const q = await (await fetch(`/api/tavola_richiesta/${slug}/${n}`)).json();
+          const e = document.getElementById('rich' + i); if (e) e.textContent = q.richiesta || '—';
+          const cc0 = DATA.cards.find(x => x.n == n); if (cc0) cc0.richiesta = q.richiesta; } catch(x) {}
     st.textContent = '✓ immagine nuova — il video va rimontato (vedi avviso in basso)';
     img.src = `/img/${slug}/tavola_${String(n).padStart(2,'0')}.png?r=${Date.now()}`;
     img.style.opacity = 1;

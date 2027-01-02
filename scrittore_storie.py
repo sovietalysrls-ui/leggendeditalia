@@ -72,6 +72,10 @@ Regole ferree:
 5. "prompt": descrizione della SCENA per un generatore di immagini, in INGLESE,
    max 35 parole. Solo soggetto+ambiente+azione+inquadratura. NON includere
    stili, NON includere secolo/anno (vanno nel campo epoca).
+   Il generatore NON capisce le azioni, capisce le COSE VISIBILI: se qualcosa
+   crolla scrivi "collapsed ceiling, falling stone blocks, rubble, dust cloud",
+   non "the ceiling collapses"; se brucia scrivi "houses on fire, tall flames,
+   black smoke". Lo stesso vale per il campo "soggetto".
 5bis. "soggetto": la cosa LETTERALE che DEVE comparire nell'immagine, in
    INGLESE, max 20 parole: traduzione letterale di cio' che l'overlay dice.
    Se il testo dice "fioraio", l'immagine DEVE mostrare il fioraio al suo
