@@ -210,7 +210,7 @@ def home():
                           reverse=True)
         cards.append({"n": n, "overlay": scrittore_storie.a_capo(t["overlay"]), "voce": t.get("voce", ""),
                       "ruolo": t.get("ruolo", ""), "has_bak": has_bak, "hist": hist,
-                      "nota": t.get("nota_immagine", ""),
+                      "nota": t.get("nota_immagine", ""), "originale": t.get("prompt_originale", ""),
                       "richiesta": ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x),
                       "has_img": os.path.exists(f"{dpath(slug)}/images/tavola_{n:02d}.png")})
     reel = f"{dpath(slug)}/reel_{slug}.mp4"
@@ -355,7 +355,30 @@ def tavola_richiesta(slug, n):
         abort(404)
     t = next((x for x in json_load_rob(f"{dpath(slug)}/sceneggiatura.json")["tavole"] if int(x["n"]) == n), {})
     return jsonify({"richiesta": ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x),
-                    "nota": t.get("nota_immagine", "")})
+                    "nota": t.get("nota_immagine", ""), "originale": t.get("prompt_originale", "")})
+
+@app.post("/api/tavola_richiesta")
+def tavola_richiesta_salva():
+    """la richiesta al disegnatore scritta (o ritoccata) a mano nella pagina."""
+    b = request.json or {}
+    slug, n = b.get("slug", ""), int(b.get("n") or 0)
+    if not _slug_ok(slug):
+        return jsonify({"ok": False, "msg": "slug sconosciuto"}), 400
+    testo = " ".join(re.sub(r"[^A-Za-zÀ-ÿ0-9 ,.'\-]", " ", str(b.get("richiesta") or "")).split())[:600]
+    if len(testo.split()) < 3:
+        return jsonify({"ok": False, "msg": "la richiesta è troppo corta: servono almeno tre parole"}), 400
+    p = f"{dpath(slug)}/sceneggiatura.json"
+    doc = json_load_rob(p)
+    t = next((x for x in doc["tavole"] if int(x["n"]) == n), None)
+    if t is None:
+        return jsonify({"ok": False, "msg": "tavola non trovata"}), 400
+    vecchio = ", ".join(x for x in ((t.get("soggetto") or "").strip(), (t.get("prompt") or "").strip()) if x)
+    if testo != vecchio:
+        t.setdefault("prompt_originale", vecchio)
+        t.pop("soggetto", None)            # tutto il testo scritto a mano diventa la scena, nell'ordine in cui l'hai scritto
+        t["prompt"] = testo
+        json_dump_atomic(doc, p)
+    return jsonify({"ok": True, "richiesta": testo, "originale": t.get("prompt_originale", "")})
 
 @app.post("/api/regen")
 def regen():

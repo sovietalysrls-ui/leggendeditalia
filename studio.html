@@ -1091,7 +1091,25 @@ function cardHTML(c, i) {
         <input type="text" data-nota="${c.n}" value="${esc(c.nota||'')}" placeholder="es. il soffitto deve essere crollato, con macerie e polvere" style="flex:1;margin:0">
         <button class="sec" data-a="regennota" data-n="${c.n}" title="L'AI locale legge la nota, riscrive la richiesta per il disegnatore e rifà l'immagine">🎨 Rifai seguendo la nota</button>
       </div>
-      <div style="font-size:11.5px;color:#7f8fa3;margin:3px 0 8px">Richiesta attuale al disegnatore (in inglese): <span id="rich${i}">${esc(c.richiesta||'—')}</span></div>
+      <div style="font-size:11.5px;color:#7f8fa3;margin:3px 0 8px">Richiesta attuale al disegnatore (in inglese): <span id="rich${i}">${esc(c.richiesta||'—')}</span>
+        <button class="sec" data-a="aprireq" data-n="${c.n}" style="padding:2px 8px;font-size:11px;margin-left:6px">✏️ Vedi e modifica la richiesta</button></div>
+      <div id="reqbox${i}" style="display:none;border:1px solid #2c3a49;border-radius:8px;padding:10px;margin:0 0 10px;background:#0e1319">
+        <label style="margin-top:0">Richiesta al disegnatore (in inglese) — puoi riscriverla come vuoi</label>
+        <textarea id="reqtxt${i}" data-req="${c.n}" spellcheck="false" style="min-height:74px">${esc(c.richiesta||'')}</textarea>
+        <div style="font-size:11.5px;color:#7f8fa3;line-height:1.5;margin:4px 0 8px">
+          · Le <b>prime parole contano di più</b>: metti per prima la cosa che deve vedersi.<br>
+          · Scrivi <b>cose che si vedono</b>, non azioni: «collapsed ceiling, falling stones, rubble, dust» funziona, «the ceiling collapses» no.<br>
+          · Resta sotto le 40 parole: quelle in più vengono tagliate.<br>
+          · Stile, epoca e città li aggiunge il programma: non serve scriverli.
+          ${c.originale?`<br>· Richiesta originale dello scrittore: <i id="reqorig${i}">${esc(c.originale)}</i> <button class="sec" data-a="ripristinareq" data-n="${c.n}" style="padding:1px 7px;font-size:11px">↩ rimetti questa</button>`:''}
+        </div>
+        <div class="row" style="gap:6px">
+          <button data-a="salvarifaireq" data-n="${c.n}">💾🎲 Salva e rifai l'immagine</button>
+          <button class="sec" data-a="salvareq" data-n="${c.n}">💾 Salva soltanto</button>
+          <button class="sec" data-a="chiudireq" data-n="${c.n}">Chiudi</button>
+          <span class="badge" id="reqst${i}"></span>
+        </div>
+      </div>
       <div class="row">
         <button class="sec" data-a="prev" data-n="${c.n}">🔊 Ascolta</button>
         <button class="sec" data-a="pron" data-n="${c.n}" title="Se in questa tavola la voce legge male una parola, correggila qui">📖 Correggi una pronuncia</button>
@@ -1186,6 +1204,24 @@ function render(){
       const a = new Audio(); a.src = `/prev/${slug}/${n}?t=${Date.now()}`; a.play().catch(() => {});
     }
     if (b.dataset.a == 'pron') { apriPronunce(n); return; }
+    if (b.dataset.a == 'aprireq' || b.dataset.a == 'chiudireq') {
+      const box = document.getElementById('reqbox' + i); box.style.display = (b.dataset.a == 'aprireq' && box.style.display == 'none') ? 'block' : 'none'; return;
+    }
+    if (b.dataset.a == 'ripristinareq') { document.getElementById('reqtxt' + i).value = document.getElementById('reqorig' + i).textContent; return; }
+    if (b.dataset.a == 'salvareq' || b.dataset.a == 'salvarifaireq') {
+      const rs = document.getElementById('reqst' + i);
+      const r = await (await fetch('/api/tavola_richiesta', {method:'POST',headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({slug, n, richiesta: document.getElementById('reqtxt' + i).value})})).json();
+      if (!r.ok) { rs.textContent = '❌ ' + r.msg; return; }
+      document.getElementById('reqtxt' + i).value = r.richiesta; document.getElementById('rich' + i).textContent = r.richiesta;
+      const cq = DATA.cards.find(x => x.n == n); if (cq) { cq.richiesta = r.richiesta; cq.originale = r.originale; }
+      if (b.dataset.a == 'salvareq') { rs.textContent = '✓ salvata. L\'immagine non cambia finché non la rifai.'; return; }
+      rs.textContent = '✓ salvata';
+      st.innerHTML = '<span class="spin">⏳</span> sto rifacendo l\'immagine con la richiesta nuova…';
+      await fetch('/api/regen', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,n})});
+      pollRegen(slug, n, i);
+      return;
+    }
     if (b.dataset.a == 'regennota') {
       const nota = (document.querySelector(`input[data-nota="${n}"]`).value || '').trim();
       if (!nota) { st.textContent = '✏️ scrivi prima la nota: cosa non va o cosa deve vedersi'; return; }
@@ -1233,6 +1269,7 @@ async function pollRegen(slug, n, i) {
     if (s.state == 'errore') { st.textContent = '❌ ' + s.msg; return; }
     try { const q = await (await fetch(`/api/tavola_richiesta/${slug}/${n}`)).json();
           const e = document.getElementById('rich' + i); if (e) e.textContent = q.richiesta || '—';
+          const e2 = document.getElementById('reqtxt' + i); if (e2) e2.value = q.richiesta || '';
           const cc0 = DATA.cards.find(x => x.n == n); if (cc0) cc0.richiesta = q.richiesta; } catch(x) {}
     st.textContent = '✓ immagine nuova — il video va rimontato (vedi avviso in basso)';
     img.src = `/img/${slug}/tavola_${String(n).padStart(2,'0')}.png?r=${Date.now()}`;
