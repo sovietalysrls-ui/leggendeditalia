@@ -119,6 +119,13 @@ def da_romano(s):
 _MASCHILI_IN_A = {"andrea", "luca", "nicola", "mattia", "elia", "enea", "barnaba", "giona", "papa", "duca",
                   "patriarca", "monarca", "doge", "zaccaria", "tobia", "isaia", "geremia"}
 _SECOLO = r"(secolo|secoli|sec\.)"
+# parole con la maiuscola (a inizio frase) che non sono nomi di persona: dopo di loro
+# un numero romano non e' «il secondo», e' un'altra cosa
+_NON_NOMI = set("""il lo la i gli le un uno una nel nello nella nei negli nelle del dello della dei degli delle
+dal dallo dalla dai dagli dalle al allo alla ai agli alle con per tra fra su sul sulla in di da a ma e ed o od poi
+quando dove come mentre dopo prima così cosi qui qua anno ecco oggi allora infine intanto anche ora non se che chi
+perché perche però pero dunque quindi eppure ancora sempre mai già gia solo tutti tutte tutto molti alcuni
+arrivano vennero furono erano sono via piazza corso vicolo largo capitolo parte volume atto scena""".split())
 
 
 def _femminile(nome):
@@ -133,15 +140,23 @@ def _romani(testo):
     testo = re.sub(_SECOLO + r"\s+([IVXLCDM]+)\b", lambda m: (
         f"{m.group(1)} {ordinale(da_romano(m.group(2)))}" if da_romano(m.group(2)) else m.group(0)), testo)
 
-    # Federico II, Luigi XII, Pio IX: dopo un Nome con l'iniziale maiuscola.
+    # Federico II, Luigi XII, Pio IX: dopo un Nome con l'iniziale maiuscola, SULLA STESSA RIGA.
     # Da sole, le lettere L C D M non si toccano (sono quasi sempre sigle o iniziali).
+    # La «I» da sola e' quasi sempre l'articolo («I Normanni»): diventa «primo» solo se
+    # quello che segue non e' un nome al plurale («Federico I Barbarossa», «Carlo I di Spagna»).
     def nome_numero(m):
-        nome, rom = m.group(1), m.group(2)
+        nome, rom, dopo = m.group(1), m.group(2), m.group(3) or ""
         v = da_romano(rom)
         if not v or (len(rom) == 1 and rom in "LCDM") or v > 40:
             return m.group(0)
+        if nome.lower() in _NON_NOMI:
+            return m.group(0)
+        if rom == "I":
+            parola = re.sub(r"[^a-zà-ÿ]", "", dopo.lower())
+            if len(parola) > 3 and parola.endswith("i"):     # Normanni, soldati, Visconti
+                return m.group(0)
         return f"{nome} {ordinale(v, _femminile(nome))}"
-    return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]+)\s+([IVXLCDM]+)\b(?![a-zà-ÿ'’])", nome_numero, testo)
+    return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]+)[ \t]+([IVXLCDM]+)\b(?![a-zà-ÿ'’])(?=([ \t]+[A-Za-zÀ-ÿ'’]+)?)", nome_numero, testo)
 
 
 def _arabi(testo):
