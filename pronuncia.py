@@ -289,6 +289,32 @@ def testo_voce(testo):
     return pulisci(per_la_voce(testo))
 
 
+_PAROLA = re.compile(r"[\wÀ-ÿ'’]+", re.UNICODE)
+
+
+def ripara_voce(overlay, voce):
+    """Toglie da un campo «voce» gia' salvato l'errore tipico dello scrittore automatico:
+    la «I» articolo del testo su schermo riscritta come «Primo»/«Prima»
+    («I tetti crollano» -> «Primo tetti crollano»). Tutto il resto resta com'e'."""
+    if not voce or not overlay:
+        return voce
+    po = _PAROLA.findall(str(overlay))
+    pezzi = list(_PAROLA.finditer(str(voce)))
+    if len(po) != len(pezzi):
+        return voce
+    # e' un articolo solo dove la regola dei numeri lo lascia «i» (Ruggero I resta «primo»)
+    articolo = [a == "I" and b == "i" for a, b in zip(po, _PAROLA.findall(numeri._romani(str(overlay))))] \
+        if len(_PAROLA.findall(numeri._romani(str(overlay)))) == len(po) else [False] * len(po)
+    po = ["I" if art else "" for art in articolo]
+    out, ultimo = [], 0
+    for scritta, m in zip(po, pezzi):
+        out.append(voce[ultimo:m.start()])
+        detta = m.group(0)
+        out.append("i" if scritta == "I" and detta.lower() in ("primo", "prima", "primi") else detta)
+        ultimo = m.end()
+    return "".join(out) + voce[ultimo:]
+
+
 def testi_della_storia(sceneggiatura, citta):
     """l'elenco ordinato dei pezzi che la voce legge: copertina, tavole, schermata finale.
     Lo usano voice.py (per leggere) e lo studio (per sapere se la voce e' da rifare)."""
@@ -298,7 +324,7 @@ def testi_della_storia(sceneggiatura, citta):
               "testo": testo_voce(info.get("apribile", f"Storie, racconti e leggende di {citta}") + ".")}]
     for t in sceneggiatura.get("tavole") or []:
         pezzi.append({"n": t.get("n"), "tipo": "tavola",
-                      "testo": testo_voce(t.get("voce") or t.get("overlay") or "") or "..."})
+                      "testo": testo_voce(ripara_voce(t.get("overlay"), t.get("voce")) or t.get("overlay") or "") or "..."})
     fine = testo_voce(citta_lib.chiusura(citta).get("voce") or "")
     if fine:
         pezzi.append({"n": 99, "tipo": "chiusura", "testo": fine})

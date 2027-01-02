@@ -67,9 +67,8 @@ Regole ferree:
    sussurra", "il tempo non perdona". L'hook (tavola 1): il fatto piu'
    STRANO e SPECIFICO della storia, mai una tesi astratta. Penultima tavola di
    sviluppo: la svolta o il dettaglio inatteso.
-4. "voce": opzionale, solo se la pronuncia del testo visibile e' difficile da
-   leggere (nome esotici, arcaici): scrivi qui la forma pronunciata CORRETTA.
-   Se non serve, ometti il campo.
+4. NON scrivere il campo "voce": numeri, numeri romani e pronunce li sistema il
+   programma. La voce legge il testo visibile cosi' com'e'.
 5. "prompt": descrizione della SCENA per un generatore di immagini, in INGLESE,
    max 35 parole. Solo soggetto+ambiente+azione+inquadratura. NON includere
    stili, NON includere secolo/anno (vanno nel campo epoca).
@@ -361,7 +360,9 @@ def valida(d, citta, titolo):
             "n": i + 1,
             "ruolo": t.get("ruolo") or RUOLI[i],
             "overlay": ov,
-            **({"voce": t["voce"].strip()} if (t.get("voce") or "").strip() else {}),
+            # il campo «voce» scritto dall'AI non si tiene: sbagliava («I tetti» -> «Primo tetti»,
+            # un nome al posto della frase). Numeri e pronunce li fa il programma, a regola fissa.
+            # Resta un campo solo tuo, da scrivere a mano nella pagina.
             "prompt": pr,
             **({"soggetto": t["soggetto"].strip()} if (t.get("soggetto") or "").strip() else {}),
             "umore": (t.get("umore") or "mistero").strip().lower(),
