@@ -160,6 +160,13 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
   <div class="sec-label" style="margin-top:12px">📖 vai alla storia</div>
   <select id="storySel" onchange="location.href='?slug='+this.value"></select>
   <div class="sec-label">🏙 città e archivio</div>
+  <select id="ordineCitta" title="In che ordine vedere le città" style="width:100%;margin:0 0 6px">
+    <option value="recenti">Ordine: ultime lavorate in alto</option>
+    <option value="alfabetico">Ordine: alfabetico (A → Z)</option>
+    <option value="piu">Ordine: con più storie in alto</option>
+    <option value="meno">Ordine: con meno storie in alto</option>
+  </select>
+  <input id="cercaCitta" type="search" placeholder="🔎 cerca una città o una storia" style="width:100%;margin:0 0 8px">
   <div id="cityList"></div>
   <div class="foot">
     <button class="sec" style="width:100%" onclick="apriImpostazioni();chiudiSide()">⚙ Impostazioni</button>
@@ -406,24 +413,44 @@ function apriSideCitta(c){
   const el = document.getElementById('city_'+CSS.escape(c));
   if (el) el.classList.add('open');
 }
+function _ordine(){ try { return localStorage.getItem('ordineCitta') || 'recenti'; } catch(e) { return 'recenti'; } }
+function _nomeStoria(s){ return s.replace(/_/g, ' '); }
 function renderMenu(){
+  const T = DATA.tempi || {}, ord = _ordine();
+  const cerca = (document.getElementById('cercaCitta').value || '').trim().toLowerCase();
+  document.getElementById('ordineCitta').value = ord;
+  const recente = c => Math.max(0, ...GRUPPI[c].map(s => T[s] || 0));
+  // le citta' nell'ordine scelto
+  let citta = Object.keys(GRUPPI);
+  const alfa = (a, b) => a.localeCompare(b, 'it');
+  if (ord === 'alfabetico') citta.sort(alfa);
+  else if (ord === 'piu') citta.sort((a, b) => GRUPPI[b].length - GRUPPI[a].length || alfa(a, b));
+  else if (ord === 'meno') citta.sort((a, b) => GRUPPI[a].length - GRUPPI[b].length || alfa(a, b));
+  else citta.sort((a, b) => recente(b) - recente(a) || alfa(a, b));
+  // le storie dentro ogni citta': le ultime lavorate in alto, oppure alfabetico
+  const storie = c => [...GRUPPI[c]].sort(ord === 'recenti' ? ((a, b) => (T[b] || 0) - (T[a] || 0) || alfa(a, b)) : alfa);
+  // il filtro: resta la citta' se il suo nome o una sua storia contiene il testo cercato
+  const visibili = c => !cerca ? storie(c) : (c.toLowerCase().includes(cerca) ? storie(c) : storie(c).filter(s => _nomeStoria(s).toLowerCase().includes(cerca)));
+  citta = citta.filter(c => visibili(c).length);
   // tendina: tutte le storie, raggruppate per citta'
   const sel = document.getElementById('storySel');
-  sel.innerHTML = Object.keys(GRUPPI).map(c =>
-    '<optgroup label="'+esc(c)+'">' + GRUPPI[c].map(s =>
-      '<option value="'+s+'"'+(s==slug?' selected':'')+'>'+esc(s.replace(/_/g,' '))+'</option>').join('') + '</optgroup>').join('');
+  sel.innerHTML = citta.map(c =>
+    '<optgroup label="'+esc(c)+'">' + visibili(c).map(s =>
+      '<option value="'+s+'"'+(s==slug?' selected':'')+'>'+esc(_nomeStoria(s))+'</option>').join('') + '</optgroup>').join('');
   // lista citta' espandibili
   const box = document.getElementById('cityList');
-  box.innerHTML = Object.keys(GRUPPI).map(c => `
-    <div class="city${c==DATA.citta?' open':''}" id="city_${CSS.escape(c)}">
+  box.innerHTML = citta.map(c => `
+    <div class="city${(c==DATA.citta || cerca)?' open':''}" id="city_${CSS.escape(c)}">
       <div class="head" onclick="this.parentNode.classList.toggle('open')">
         <span class="arrow">▶</span> <b style="text-transform:uppercase">${esc(c)}</b>
         <span class="n">${GRUPPI[c].length}</span>
       </div>
-      <ul>${GRUPPI[c].map(s =>
-        `<li><a href="?slug=${s}" class="${s==slug?'on':''}">${esc(s.replace(/_/g,' '))}</a></li>`).join('')}</ul>
-    </div>`).join('');
+      <ul>${visibili(c).map(s =>
+        `<li><a href="?slug=${s}" class="${s==slug?'on':''}">${esc(_nomeStoria(s))}</a></li>`).join('')}</ul>
+    </div>`).join('') || '<div class="badge">nessuna città o storia con questo nome</div>';
 }
+document.getElementById('ordineCitta').addEventListener('change', (e) => { try { localStorage.setItem('ordineCitta', e.target.value); } catch(x) {} renderMenu(); });
+document.getElementById('cercaCitta').addEventListener('input', (e) => { e.stopPropagation(); renderMenu(); });
 renderMenu();
 document.getElementById('titolo').value = DATA.titolo || '';
 

@@ -171,9 +171,30 @@ def _slug_ok(slug):
 # ---------------- pagine ----------------
 @app.get("/")
 def home():
-    slug = request.args.get("slug", SLUGS[0])
+    # senza indicazioni si riapre l'ultima storia su cui hai lavorato, non la prima dell'elenco
+    f_ultima = f"{BASE}/ultima_storia.txt"
+    slug = request.args.get("slug")
+    if not slug:
+        try:
+            slug = open(f_ultima, encoding="utf-8").read().strip()
+        except OSError:
+            slug = ""
     if slug not in SLUGS:
         slug = SLUGS[0]
+    elif request.args.get("slug"):
+        try:
+            with open(f_ultima, "w", encoding="utf-8") as fh:
+                fh.write(slug)
+        except OSError:
+            pass
+    # quando e' stata toccata l'ultima volta ogni storia (per ordinare il menu)
+    tempi = {}
+    for s in SLUGS:
+        try:
+            dd = dpath(s)
+            tempi[s] = int(max(os.path.getmtime(os.path.join(dd, x)) for x in os.listdir(dd)))
+        except (OSError, ValueError):
+            tempi[s] = 0
     cards = []
     try:
         d = json_load_rob(f"{dpath(slug)}/sceneggiatura.json")
@@ -202,7 +223,7 @@ def home():
              .replace("__CITTA_TITOLO__", info.get("titolo_sito", slug.upper())) \
              .replace("__DATA__", json.dumps({"titolo": d["titolo"], "cards": cards, "n_tavole": len(cards), \
                                               "citta": citta, "apribile": info.get("apribile", ""),
-                                              "chiusura": citta_lib.chiusura(citta),
+                                              "chiusura": citta_lib.chiusura(citta), "tempi": tempi,
                                               "fonte": d.get("fonte", ""), "fonte_titolo": d.get("fonte_titolo", ""),
                                               "fonte_url": d.get("fonte_url", "")})) \
              .replace("__HASREEL__", "1" if os.path.exists(reel) else "0") \
