@@ -853,6 +853,7 @@ function _pronStato(st){
       + 'Si fa una volta sola, dal terminale, con il comando <code>rclone config</code>.';
   }
   h += `<br>Le tue correzioni in questo programma: <b>${st.locali}</b>. Vincono sempre su quelle condivise.`;
+  if (st.ignorate && st.ignorate.length) h += `<div style="margin-top:8px;padding:8px 10px;border:1px solid #b8860b;border-radius:6px;color:#f2c94c">⚠ <b>${st.ignorate.length === 1 ? 'Una riga non viene applicata' : st.ignorate.length + ' righe non vengono applicate'}:</b> ${st.ignorate.map(x => '«' + esc(x) + '»').join(', ')}.<br>Riguarda una parola troppo comune: cambierebbe tutte le frasi che la contengono (per esempio «I tetti» diventerebbe «primo tetti»). Puoi cancellarla. Per i re e i papi non serve: «Federico I» viene già letto «Federico primo».</div>`;
   el.innerHTML = h;
 }
 async function apriPronunce(n){

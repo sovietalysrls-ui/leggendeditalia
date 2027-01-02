@@ -80,6 +80,32 @@ def leggi_riga(riga):
     return scritta, detta
 
 
+# Parole che non possono avere una correzione di pronuncia: sono dappertutto. Una riga come
+# «I = primo» (pensata per «Federico I») cambia anche ogni «I tetti», «I soldati»...
+# I numeri romani dopo un nome li sistema gia' numeri.py; qui queste righe vengono IGNORATE.
+TROPPO_COMUNI = set("""i il lo la le gli l un uno una e ed o od a ad di da in con su per tra fra che chi non se ma
+del dello della dei degli delle al allo alla ai agli alle nel nello nella nei negli nelle dal dallo dalla dai dagli
+dalle sul sullo sulla sui sugli sulle è e' ha ho hai si no ne ci vi mi ti lo li più piu come poi qui qua già gia""".split())
+
+
+def troppo_comune(scritta):
+    scritta = str(scritta).strip()
+    if len(scritta) == 1:
+        return True
+    if scritta.isupper():
+        return False        # una sigla (AI, DI): vale solo scritta in maiuscolo, non tocca «ai» e «di»
+    return scritta.lower() in TROPPO_COMUNI
+
+
+def righe_ignorate(percorso=None):
+    """le righe del file che esistono ma NON vengono applicate, perche' riguardano una parola troppo comune."""
+    try:
+        righe = open(percorso or LOCALE, encoding="utf-8").read().splitlines()
+    except OSError:
+        return []
+    return [f"{v[0]} = {v[1]}" for v in map(leggi_riga, righe) if v and troppo_comune(v[0])]
+
+
 def leggi_voci(percorso):
     """coppie (scritta, detta) nell'ordine del file; per i doppioni vale la prima."""
     voci, viste = [], set()
@@ -89,6 +115,8 @@ def leggi_voci(percorso):
         return voci
     for riga in righe:
         v = leggi_riga(riga)
+        if v and troppo_comune(v[0]):
+            continue
         if v and _chiave(v[0]) not in viste:
             viste.add(_chiave(v[0]))
             voci.append(v)
@@ -371,6 +399,9 @@ def aggiungi_locale(scritta, detta):
     scritta, detta = str(scritta).strip(), str(detta).strip()
     if leggi_riga(f"{scritta} = {detta}") is None:
         raise ValueError("servono la parola com'è scritta e come deve suonare")
+    if troppo_comune(scritta):
+        raise ValueError(f"«{scritta}» è una parola troppo comune: la correzione cambierebbe TUTTE le frasi che la contengono. "
+                         "Scrivi la coppia intera, per esempio «Federico I = Federico primo».")
     righe = leggi_locali().rstrip("\n").split("\n")
     k, fatto = _chiave(scritta), False
     for i, riga in enumerate(righe):
@@ -395,4 +426,5 @@ def stato():
         "origine": origine,
         "quando": time.strftime("%d/%m/%Y %H:%M", time.localtime(quando)) if quando else "",
         "koofr": koofr_collegato(),
+        "ignorate": righe_ignorate(),
     }
