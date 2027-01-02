@@ -238,8 +238,10 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
     os.makedirs(segdir, exist_ok=True)
     pref = (f"[{tag}] " if tag else "")
 
-    # PASSATA 1: un mp4 per tavola, durata esatta in frame
-    for i, (f, s) in enumerate(zip(frames, sec_list)):
+    # PASSATA 1: un mp4 per tavola, durata esatta in frame.
+    # Ogni pezzo e' un ffmpeg a se' e usa in pratica un core solo (lo zoom non si divide):
+    # quindi se ne fanno piu' insieme, quanti ne indica il controllo del sistema.
+    def _un_pezzo(i, f, s):
         ns = int(round(s * 25))
         f0 = min(0.35, s / 3.0)
         fade_in = f0 if i > 0 else 0.6
@@ -252,7 +254,17 @@ def make_reel(frames, music, out_mp4, voice=None, durate=None, tag=""):
                "-c:v", "libx264", "-preset", "fast", "-crf", "23",
                "-pix_fmt", "yuv420p", seg]
         subprocess.run(cmd, check=True, capture_output=True)
-        print(f"  {pref}seg {i+1}/{n} ({s:.1f}s)", flush=True)
+        return i, s
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    insieme = max(1, min(n, int(os.environ.get("STUDIO_PARALLELO") or 0) or max(1, (os.cpu_count() or 2) // 2)))
+    print(f"  {pref}{n} pezzi di video, {insieme} alla volta", flush=True)
+    fatti = 0
+    with ThreadPoolExecutor(max_workers=insieme) as ex:
+        lavori = [ex.submit(_un_pezzo, i, f, s) for i, (f, s) in enumerate(zip(frames, sec_list))]
+        for fu in as_completed(lavori):
+            i, s = fu.result()          # se un pezzo fallisce, l'errore esce qui come prima
+            fatti += 1
+            print(f"  {pref}seg {fatti}/{n} (tavola {i+1}, {s:.1f}s)", flush=True)
 
     # lista concat
     lst = f"{segdir}/list.txt"

@@ -5,6 +5,7 @@ import json, os, random, re, shutil, signal, subprocess, sys, threading, time
 from flask import Flask, request, jsonify, send_file, abort
 import citta_lib
 import pronuncia
+import sistema
 import caption as caption_mod
 import db_storie
 
@@ -85,7 +86,8 @@ def _esegui(cmd, cwd=None):
     figli (es. ffmpeg lanciato dal montaggio)."""
     _controlla_stop()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            cwd=cwd or BASE, start_new_session=True)
+                            cwd=cwd or BASE, start_new_session=True,
+                            env=sistema.ambiente())        # quanti core usare lo dice il controllo del sistema
     _lavoro["proc"] = proc
     try:
         out, err = proc.communicate()
@@ -395,7 +397,8 @@ def regen():
                     set_status(slug, regen_n=n, state="generazione", msg="leggo la tua nota e riscrivo la richiesta per il disegnatore (circa 1 minuto)…")
                     sog, pr = _prompt_da_nota(slug, n, nota)
                     _log_line(slug, "generazione", f"🎨 tavola {n}, nota «{nota[:60]}» → nuova richiesta: {sog}, {pr}")
-                set_status(slug, regen_n=n, state="generazione", msg="modello in caricamento (1-2 min su CPU)...")
+                scrittore_storie.libera_gpu()
+                set_status(slug, regen_n=n, state="generazione", msg="carico il modello delle immagini…")
                 r = _esegui([PY, f"{BASE}/regen_worker.py", "--slug", slug, "--n", str(n)])
                 if r.returncode != 0:
                     set_status(slug, regen_n=0, state="errore", msg=(r.stderr or r.stdout)[-300:])
@@ -457,7 +460,7 @@ def _scrivi_bg(slug, pid=None):
     with _gen_lock:
         try:
             _inizio_lavoro(slug)
-            _log_line(slug, "scrittura", f"✍️ scrittore locale: {scrittore_storie.MODEL} (ollama, CPU) — cerco la fonte e scrivo le tavole…")
+            _log_line(slug, "scrittura", f"✍️ scrittore locale: {scrittore_storie.MODEL} (AI locale) — cerco la fonte e scrivo le tavole…")
             set_status(slug, state="scrittura", msg="lo scrittore locale sta scrivendo (10-30 min su CPU)...")
             storia = citta_lib.archivio(citta).get(slug, {})
             titolo = storia.get("titolo", slug.replace("_", " "))
@@ -761,6 +764,8 @@ def _svuota_gpu(serve_mb, timeout=90):
 def _scelta_motore_gpu(slug, n_img):
     """Decide (model, argv_extra) per la fase immagini. Puo' BLOCCARE aspettando
     la scelta dell'utente nel popup (stato 'scelta_gpu')."""
+    if scrittore_storie.libera_gpu():       # i testi hanno finito: la memoria video torna alle immagini
+        _log_line(slug, "generazione", "♻️ tolgo il modello dei testi dalla scheda video: ora serve alle immagini")
     free = _free_vram_mb()
     if not _cuda_presente():
         return "stabilityai/sdxl-turbo", []
@@ -873,7 +878,7 @@ def genera_tutto(slug, tutto=False, solo=None):
                 except Exception:
                     titolo = slug.replace("_", " ")
                 _log_line(slug, "scrittura", f"rifacimento testi con LLM: {titolo}")
-                _log_line(slug, "scrittura", f"✍️ modello scrittore: {scrittore_storie.MODEL} (ollama, CPU)")
+                _log_line(slug, "scrittura", f"✍️ modello scrittore: {scrittore_storie.MODEL} (AI locale)")
                 set_status(slug, state="scrittura", msg="lo scrittore locale sta riscrivendo i testi (10-30 min su CPU)...")
                 try:
                     out = scrittore_storie.scrivi(citta, titolo, pid=pid,
@@ -1193,7 +1198,30 @@ def sysinfo():
         "disk": {"used": d.used, "total": d.total},
         "gpu": gpu,
         "lavoro": (_lavoro["slug"] or "?") if _gen_lock.locked() else "",
+        "core": psutil.cpu_count(logical=False) or 0, "thread": psutil.cpu_count() or 0,
+        "piano": {k: (sistema.piano() or {}).get(k, {}).get("dove", "") for k in ("testi", "immagini", "voce")},
+        "sistema_da_mostrare": bool((sistema.leggi() or {}).get("da_mostrare")),
     })
+
+@app.get("/api/sistema")
+def api_sistema():
+    return jsonify(sistema.leggi() or sistema.controlla(scrittore_storie.MODEL))
+
+@app.post("/api/sistema/ricontrolla")
+def api_sistema_ricontrolla():
+    return jsonify(sistema.controlla(scrittore_storie.MODEL, forza=True))
+
+@app.post("/api/sistema/scelta")
+def api_sistema_scelta():
+    b = request.json or {}
+    if b.get("chiave") != "testi" or b.get("valore") not in ("auto", "cpu"):
+        return jsonify({"ok": False, "msg": "scelta non valida"}), 400
+    return jsonify(sistema.imposta("testi", b["valore"], scrittore_storie.MODEL))
+
+@app.post("/api/sistema/visto")
+def api_sistema_visto():
+    sistema.visto()
+    return jsonify({"ok": True})
 
 @app.get("/api/status/<slug>")
 def status(slug):
@@ -1395,5 +1423,13 @@ if __name__ == "__main__":
     _sincronizza_db()
     # dizionario delle pronunce degli audiolibri: lo scarico in sottofondo, senza far aspettare l'avvio
     threading.Thread(target=lambda: pronuncia.aggiorna_condiviso(), daemon=True).start()
+    # controllo del computer: primo avvio, oppure scheda video / memoria / processore cambiati
+    try:
+        _sis = sistema.controlla(scrittore_storie.MODEL)
+        _p = _sis["piano"]
+        print(f"Sistema ({_sis['motivo']}): testi -> {_p['testi']['come']} · immagini -> {_p['immagini']['come']} · "
+              f"montaggio -> {_p['montaggio']['come']}", flush=True)
+    except Exception as _e:
+        print(f"[warn] controllo del sistema non riuscito: {_e}", flush=True)
     print(f"Studio {VERSION} (build {BUILD}): http://localhost:8777", flush=True)
     app.run(host="0.0.0.0", port=8777, threaded=True)

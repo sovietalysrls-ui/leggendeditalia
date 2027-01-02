@@ -9,6 +9,7 @@ Uso:
 
 Da studio:  POST /api/storia_scrivi {slug}
 """
+import sistema
 import unicodedata
 import http.client, json, os, re, socket, sys, threading, time, urllib.request, urllib.parse
 
@@ -265,8 +266,43 @@ def ferma():
         pass
 
 
+def libera_gpu():
+    """Dice a Ollama di togliere il modello dei testi dalla memoria della scheda video.
+    Serve prima di disegnare: la memoria video e' una sola. Non fa mai fallire chi la chiama."""
+    if not sistema.testi_su_gpu():
+        return False
+    try:
+        req = urllib.request.Request(OLLAMA.rstrip("/") + "/api/generate",
+                                     data=json.dumps({"model": MODEL, "keep_alive": 0}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=30).read()
+        time.sleep(1.5)            # il tempo di restituire la memoria
+        return True
+    except Exception:
+        return False
+
+
 def _ollama(prompt, maxtok=3200, ctx=14336, temp=0.7):
-    """Chiede il testo a Ollama. La risposta arriva a pezzi ("stream"): cosi' si
+    """Chiede il testo all'AI locale. Dove lavora (scheda video o processore, e con quanti
+    core) lo decide il controllo del sistema. Se sulla scheda video da' errore, riprova
+    subito sul processore e se lo ricorda: il lavoro non si ferma."""
+    opz = sistema.opzioni_ollama()
+    try:
+        return _ollama_una(prompt, maxtok, ctx, temp, opz)
+    except Interrotto:
+        raise
+    except Exception as e:
+        if "num_gpu" in opz or STOP.is_set():
+            raise                                  # era gia' sul processore: l'errore e' un altro
+        try:
+            sistema.imposta("testi_cpu_forzato", str(e)[:120], MODEL)
+        except Exception:
+            pass
+        return _ollama_una(prompt, maxtok, ctx, temp, sistema.opzioni_ollama() or {"num_gpu": 0})
+
+
+def _ollama_una(prompt, maxtok, ctx, temp, opz):
+    """una sola richiesta. La risposta arriva a pezzi ("stream"): cosi' si
     puo' interrompere a meta' invece di aspettare anche mezz'ora la fine."""
     if STOP.is_set():
         raise Interrotto()
@@ -275,8 +311,8 @@ def _ollama(prompt, maxtok=3200, ctx=14336, temp=0.7):
         "messages": [{"role": "system", "content": SYSTEM},
                      {"role": "user", "content": prompt}],
         "stream": True, "think": False,
-        "options": {"num_gpu": 0, "num_ctx": ctx, "num_predict": maxtok,
-                    "temperature": temp, "repeat_penalty": 1.1},
+        "options": dict({"num_ctx": ctx, "num_predict": maxtok,
+                         "temperature": temp, "repeat_penalty": 1.1}, **opz),
     }
     u = urllib.parse.urlparse(OLLAMA)
     Conn = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection

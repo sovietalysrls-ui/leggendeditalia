@@ -17,7 +17,19 @@ def engine():
     if _pipe is None:
         from kokoro import KPipeline
         p = KPipeline(lang_code='i')
-        p.model = p.model.to('cpu')
+        # dove lavora la voce lo dice il controllo del sistema (STUDIO_VOCE). Sul processore
+        # usa tutti i core veri (OMP_NUM_THREADS). Sulla scheda video si prova; se non va, processore.
+        dove = 'cpu'
+        if os.environ.get("STUDIO_VOCE") == "gpu":
+            try:
+                import torch
+                if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > 2500 * 1024 * 1024:
+                    p.model = p.model.to('cuda'); dove = 'cuda'
+            except Exception:
+                dove = 'cpu'
+        if dove == 'cpu':
+            p.model = p.model.to('cpu')
+        print(f"voce: lavoro su {'scheda video' if dove == 'cuda' else 'processore'}", flush=True)
         _pipe = p
     return _pipe
 
@@ -31,7 +43,18 @@ testo_voce = pronuncia.testo_voce
 def parla(testo, out_wav, speed=1.0):
     """sintetizza con il pacchetto ufficiale kokoro e salva l'audio."""
     pipe = engine()
-    chunks = [np.asarray(a, dtype=np.float32) for _, _, a in pipe(testo, voice=VOCE, speed=speed)]
+    def _pezzi():
+        # sulla scheda video l'audio torna come dato della scheda: va riportato nella memoria normale
+        return [np.asarray(a.detach().cpu().numpy() if hasattr(a, "detach") else a, dtype=np.float32)
+                for _, _, a in pipe(testo, voice=VOCE, speed=speed)]
+    try:
+        chunks = _pezzi()
+    except Exception as e:
+        if "cuda" not in str(next(pipe.model.parameters()).device):
+            raise
+        print(f"voce: sulla scheda video ha dato errore ({str(e)[:80]}): continuo sul processore", flush=True)
+        pipe.model = pipe.model.to('cpu')
+        chunks = _pezzi()
     if not chunks:
         chunks = [np.zeros(24000, dtype=np.float32)]
     sf.write(out_wav, np.concatenate(chunks), 24000)

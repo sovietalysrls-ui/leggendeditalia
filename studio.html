@@ -175,6 +175,7 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
 </aside>
 <div id="col">
 <button id="sideToggle" class="sec" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
+<div id="sisAvviso" style="display:none;background:#1f3a52;border-bottom:1px solid #2f5f8a;padding:8px 16px;font-size:13.5px;cursor:pointer" onclick="apriSistema()">🖥 <b>Ho controllato questo computer</b> e ho scelto come lavorare (scheda video, numero di core). <u>Clicca per vedere cosa ho trovato</u>.</div>
 <header>
   <h1>__CITTA_TITOLO__</h1>
   <input id="titolo" style="width:280px;margin:0" title="Titolo (usato in copertina e voce)">
@@ -291,10 +292,12 @@ select{background:#0e1319;color:#e6e2d8;border:1px solid #2c3a49;border-radius:6
     </div>
     <div class="row" style="gap:6px;margin:12px 0;border-bottom:1px solid #263140;padding-bottom:10px">
       <button class="sec mtabs on" data-m="info" onclick="mTab('info')">ℹ Info &amp; versione</button>
+      <button class="sec mtabs" data-m="sistema" onclick="mTab('sistema')">🖥 Sistema</button>
       <button class="sec mtabs" data-m="citta" onclick="mTab('citta')">🏙 Nuova città</button>
       <button class="sec mtabs" data-m="storia" onclick="mTab('storia')">📖 Nuova storia</button>
     </div>
     <div id="m-info">...</div>
+    <div id="m-sistema" style="display:none">…</div>
     <div id="m-citta" style="display:none">
       <label>Nome città</label>
       <input id="nc_nome" placeholder="es. Brescia, Trento, Catania…">
@@ -463,10 +466,62 @@ function apriNuovaCitta(){ apriImpostazioni(); mTab('citta'); }
 function chiudiImpostazioni(){ document.getElementById('modal').style.display='none'; }
 function mTab(t){
   for (const b of document.querySelectorAll('.mtabs')) b.classList.toggle('on', b.dataset.m===t);
-  for (const id of ['info','citta','storia']) document.getElementById('m-'+id).style.display = (id===t?'block':'none');
+  for (const id of ['info','sistema','citta','storia']) document.getElementById('m-'+id).style.display = (id===t?'block':'none');
   if (t==='info') renderInfo();
+  if (t==='sistema') renderSistema();
   if (t==='storia') renderCittaSelect();
 }
+// ---------------- controllo del sistema ----------------
+const _DOVE = {gpu: 'scheda video', 'gpu+cpu': 'scheda video + processore', cpu: 'processore'};
+function _sistemaHTML(d){
+  const r = d.rilevato, p = d.piano;
+  const gpu = r.gpu.length ? r.gpu.map(g => `${esc(g.nome)} — ${g.vram} MiB di memoria video`).join('<br>') : 'nessuna scheda video NVIDIA';
+  const riga = (icona, nome, k) => `<tr><td style="padding:6px 10px 6px 0;white-space:nowrap">${icona} <b>${nome}</b></td>
+    <td style="padding:6px 10px"><span style="padding:2px 8px;border-radius:10px;background:${p[k].dove==='cpu'?'#3a3320':'#1f5132'};color:#fff;font-size:12px">${_DOVE[p[k].dove]||p[k].dove}</span></td>
+    <td style="padding:6px 0;font-size:13px">${esc(p[k].come)}<br><span style="color:#8fa2b5;font-size:12px">perché: ${esc(p[k].perche)}</span></td></tr>`;
+  const scelta = (d.scelte && d.scelte.testi) || 'auto';
+  return `
+    <div style="font-size:13px;color:#8fa2b5;margin-bottom:8px">Ultimo controllo: <b style="color:#e6e0cf">${esc(d.quando)}</b> (${esc(d.motivo)}).
+      Si rifà da solo a ogni avvio: se il computer è cambiato, le scelte qui sotto si aggiornano.</div>
+    ${d.differenze && d.differenze.length ? `<div style="padding:8px 10px;border:1px solid #b8860b;border-radius:6px;color:#f2c94c;font-size:13px;margin-bottom:10px">Cosa è cambiato: ${d.differenze.map(esc).join(' · ')}</div>` : ''}
+    <div style="background:#0e1319;border:1px solid #2c3a49;border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.6">
+      <b>Questo computer</b><br>
+      Processore: ${esc(r.cpu.nome)} — <b>${r.cpu.core} core veri</b> (${r.cpu.thread} thread)<br>
+      Memoria: <b>${r.ram_gb} GB</b> · Disco libero: <b>${r.disco_libero_gb} GB</b><br>
+      Scheda video: <b>${gpu}</b>
+    </div>
+    <h3 style="font-size:14px;margin:14px 0 4px">Come faccio ogni lavoro</h3>
+    <table style="border-collapse:collapse;width:100%">
+      ${riga('✍️', 'Testi', 'testi')}${riga('🎨', 'Immagini', 'immagini')}${riga('🎙️', 'Voce', 'voce')}${riga('🎬', 'Montaggio', 'montaggio')}
+    </table>
+    <div style="font-size:12px;color:#8fa2b5;margin:4px 0 12px">La memoria della scheda video è una sola: finiti i testi, il programma la libera prima di disegnare.</div>
+    <div class="row" style="gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid #263140;padding-top:10px">
+      <b style="font-size:13px">Testi:</b>
+      <label style="margin:0;font-size:13px;text-transform:none;letter-spacing:0;display:inline-flex;align-items:center;gap:6px;color:#e6e0cf"><input type="radio" style="width:auto;margin:0;display:inline-block" name="sis_testi" value="auto" ${scelta!=='cpu'?'checked':''} onchange="sceltaSistema('auto')"> automatico (consigliato)</label>
+      <label style="margin:0;font-size:13px;text-transform:none;letter-spacing:0;display:inline-flex;align-items:center;gap:6px;color:#e6e0cf"><input type="radio" style="width:auto;margin:0;display:inline-block" name="sis_testi" value="cpu" ${scelta==='cpu'?'checked':''} onchange="sceltaSistema('cpu')"> solo processore (più lento; serve se la scheda video dà problemi)</label>
+    </div>
+    ${d.scelte && d.scelte.testi_cpu_forzato ? `<div id="sisErroreGpu" style="margin-top:10px;padding:8px 10px;border:1px solid #b8860b;border-radius:6px;color:#f2c94c;font-size:13px">⚠ I testi sono passati al processore perché sulla scheda video c'è stato un errore: «${esc(d.scelte.testi_cpu_forzato)}». Il lavoro è andato avanti lo stesso. <button class="sec" onclick="sceltaSistema('auto')" style="padding:2px 10px;font-size:12px">↩ Riprova con la scheda video</button></div>` : ''}
+    <h3 style="font-size:14px;margin:14px 0 4px">C'è tutto quello che serve?</h3>
+    <div style="font-size:13px;line-height:1.7">${d.controlli.map(c => `${c[0]?'✅':'⚠️'} ${esc(c[1])}${c[2]?` — <span style="color:#f2c94c">${esc(c[2])}</span>`:''}`).join('<br>')}</div>
+    <div class="row" style="margin-top:12px;gap:8px;align-items:center">
+      <button onclick="ricontrollaSistema()">🔄 Rifai il controllo adesso</button><span class="badge" id="sisEsito"></span>
+    </div>`;
+}
+async function renderSistema(d){
+  const box = document.getElementById('m-sistema');
+  try { d = d || await (await fetch('/api/sistema')).json(); box.innerHTML = _sistemaHTML(d); fetch('/api/sistema/visto', {method:'POST'}); const b = document.getElementById('sisAvviso'); if (b) b.style.display = 'none'; }
+  catch(e) { box.innerHTML = '<span class="badge" style="color:#e08f8f">non riesco a leggere il controllo del sistema: ' + esc(String(e)) + '</span>'; }
+}
+async function ricontrollaSistema(){
+  document.getElementById('sisEsito').innerHTML = '<span class="spin">⏳</span> controllo…';
+  const d = await (await fetch('/api/sistema/ricontrolla', {method:'POST'})).json();
+  await renderSistema(d); document.getElementById('sisEsito').textContent = '✓ controllo rifatto';
+}
+async function sceltaSistema(v){
+  const d = await (await fetch('/api/sistema/scelta', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chiave:'testi', valore:v})})).json();
+  await renderSistema(d); document.getElementById('sisEsito').textContent = '✓ salvato: vale dal prossimo testo';
+}
+function apriSistema(){ apriImpostazioni(); mTab('sistema'); }
 async function renderInfo(){
   const m = await caricaMeta();
   const righe = Object.keys(m.archivi).map(c=>
@@ -957,6 +1012,8 @@ async function pollSys(){
     const s = await (await fetch('/api/sys')).json();
     mostraStop(s.lavoro);
     let h = _meter('CPU', s.cpu, 100, '%');
+    if (s.core) h += `<span class="m" title="core veri del processore (e thread)"><b>Core</b><span>${s.core} (${s.thread} thread)</span></span>`;
+    const av = document.getElementById('sisAvviso'); if (av) av.style.display = s.sistema_da_mostrare ? 'block' : 'none';
     h += _meter('RAM', _fmtGB(s.ram.used), _fmtGB(s.ram.total), ' G');
     if (s.swap.total > 0) h += _meter('SWAP', _fmtGB(s.swap.used), _fmtGB(s.swap.total), ' G');
     if (s.gpu)
@@ -965,7 +1022,8 @@ async function pollSys(){
     else
       h += `<span class="m"><b>GPU</b><span>nessuna — tutto su CPU</span></span>`;
     h += _meter('Disco', _fmtGB(s.disk.used), _fmtGB(s.disk.total), ' G');
-    if (_modelloScrittore) h += `<span class="m" title="modelli usati dal programma"><b>✍️</b><span>testi: ${_modelloScrittore} (ollama/CPU) · immagini: Juggernaut XL</span></span>`;
+    const pp = s.piano || {};
+    if (_modelloScrittore) h += `<span class="m" title="dove lavora ogni cosa: clicca per i dettagli" style="cursor:pointer" onclick="apriSistema()"><b>✍️</b><span>testi: ${_modelloScrittore} (${_DOVE[pp.testi]||'processore'}) · immagini: ${_DOVE[pp.immagini]||'?'} · voce: ${_DOVE[pp.voce]||'?'}</span></span>`;
     document.getElementById('mon').innerHTML = h;
   }catch(e){}
 }
