@@ -156,7 +156,10 @@ def _romani(testo):
             if len(parola) > 3 and parola.endswith("i"):     # Normanni, soldati, Visconti
                 return m.group(0)
         return f"{nome} {ordinale(v, _femminile(nome))}"
-    return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]+)[ \t]+([IVXLCDM]+)\b(?![a-zà-ÿ'’])(?=([ \t]+[A-Za-zÀ-ÿ'’]+)?)", nome_numero, testo)
+    testo = re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]+)[ \t]+([IVXLCDM]+)\b(?![a-zà-ÿ'’])(?=([ \t]+[A-Za-zÀ-ÿ'’]+)?)", nome_numero, testo)
+    # Ogni «I» maiuscola rimasta davanti a una parola e' l'articolo: alla voce arriva minuscola.
+    # Cosi' nessun pezzo della voce (che di suo legge i numeri romani) puo' piu' dirla «primo».
+    return re.sub(r"(?<![\w'’])I(?=\s+[A-Za-zÀ-ÿ])", "i", testo)
 
 
 def _arabi(testo):
